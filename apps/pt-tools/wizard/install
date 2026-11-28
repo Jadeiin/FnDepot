@@ -1,0 +1,32 @@
+[
+  {
+    "stepTitle": "管理员账号",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "pt-tools 的管理员用户名固定为 <b>admin</b>。这里设置的密码用于首次创建管理员账号。覆盖安装时继续使用现有账号的密码，登录后可在「系统 → 修改密码」中更改。"
+      },
+      {
+        "type": "password",
+        "field": "wizard_admin_password",
+        "label": "管理员密码",
+        "rules": [{ "required": true, "message": "请输入管理员密码" }]
+      },
+      {
+        "type": "password",
+        "field": "wizard_admin_password_confirm",
+        "label": "确认密码",
+        "rules": [{ "required": true, "message": "请再次输入管理员密码" }]
+      }
+    ]
+  },
+  {
+    "stepTitle": "数据与备份",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "数据库、日志和加密密钥 <code>secret.key</code> 保存在应用数据目录的 <code>data</code> 文件夹。丢失 <code>secret.key</code> 后，已保存的站点 Cookie 与 API Key 无法恢复，请随数据库一起备份。"
+      }
+    ]
+  }
+]

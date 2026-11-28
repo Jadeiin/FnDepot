@@ -1,0 +1,29 @@
+[
+  {
+    "stepTitle": "重置管理员密码",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "忘记密码时打开下面的开关并填写新密码，保存后重启应用生效。管理员用户名固定为 <b>admin</b>；不重置时保持原密码。"
+      },
+      {
+        "type": "switch",
+        "field": "wizard_reset_admin",
+        "label": "重置管理员密码",
+        "initValue": false
+      },
+      {
+        "type": "password",
+        "field": "wizard_admin_password",
+        "label": "新密码",
+        "helpText": "仅在打开重置开关时使用，至少 8 个字符。"
+      },
+      {
+        "type": "password",
+        "field": "wizard_admin_password_confirm",
+        "label": "确认新密码",
+        "helpText": "再次输入新密码。"
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "repo": "sunerpy/pt-tools",
+  "package_id": "pt-tools",
+  "display_name": "pt-tools",
+  "maintainer": "sunerpy",
+  "description": "PT 站点自动化：RSS 下载、刷流辅种、追剧入库、签到保号与数据统计",
+  "categories": ["影音娱乐"],
+  "port": 8080,
+  "executable": "pt-tools",
+  "assets": {
+    "x86": "pt-tools-linux-amd64.tar.gz",
+    "arm": "pt-tools-linux-arm64.tar.gz"
+  }
+}

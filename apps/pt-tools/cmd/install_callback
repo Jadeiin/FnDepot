@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+fail() {
+    printf '%s\n' "$1" >&2
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        printf '%s\n' "$1" >> "$TRIM_TEMP_LOGFILE"
+    fi
+    exit 1
+}
+
+. "$(dirname "$0")/admin_password.sh"
+validate_admin_password '管理员密码'
+
+umask 077
+mkdir -p "$TRIM_PKGETC"
+credentials=$(mktemp "$TRIM_PKGETC/credentials.XXXXXX")
+trap 'rm -f "$credentials"' EXIT
+printf '%s\n' "$password" > "$credentials"
+if [ -n "${TRIM_UID:-}" ] && [ -n "${TRIM_GID:-}" ]; then
+    chown "${TRIM_UID}:${TRIM_GID}" "$TRIM_PKGETC" "$credentials" 2>/dev/null || true
+fi
+mv -f "$credentials" "$TRIM_PKGETC/credentials"

@@ -9,6 +9,7 @@ FnDepot 是飞牛 fnOS 原生 FPK 的打包与维护仓库。每个应用独立�
 | [Beszel Agent](apps/beszel-agent/README.md) | `beszel-agent` | x86_64、ARM64 | — |
 | [slskd](apps/slskd/README.md) | `slskd` | x86_64、ARM64 | `5030` |
 | [Kavita](apps/kavita/README.md) | `Kavita` | x86_64、ARM64 | `5000` |
+| [pt-tools](apps/pt-tools/README.md) | `pt-tools` | x86_64、ARM64 | `8080` |
 | [Stump](apps/stump/README.md) | `stump` | x86_64、ARM64 | `10801` |
 
 ## 本地打包
