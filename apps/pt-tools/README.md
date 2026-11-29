@@ -1,12 +1,12 @@
 # pt-tools
 
-PT 站点自动化管理工具，以原生程序运行，不需要 Docker。安装后在飞牛桌面打开，或访问 `http://NAS-IP:8080/`。安装向导会要求设置管理员密码，用户名为 `admin`；登录后可在「系统 → 修改密码」中更改。忘记密码时，在飞牛应用设置里打开「重置管理员密码」，保存后重启应用。 [上游文档](https://firlab.app/pt-tools/) · [上游发布](https://github.com/sunerpy/pt-tools/releases)
+PT 站点自动化管理工具，以原生程序运行，不需要 Docker。安装后在飞牛桌面打开，或访问 `http://NAS-IP:8080/`。安装向导会要求设置管理员密码，用户名为 `admin`。登录后可在「系统 → 修改密码」中更改密码。 [上游文档](https://firlab.app/pt-tools/) · [上游发布](https://github.com/sunerpy/pt-tools/releases)
 
 ## 数据目录
 
 数据库 `torrents.db`、加密密钥 `secret.key`、暂存种子、日志和自动备份都保存在应用数据目录的 `data` 文件夹，包内通过 `~/.pt-tools` 指向该目录。`secret.key` 用于加密站点 Cookie、API Key 和通知通道凭证，**必须随数据库一起备份**；密钥丢失后这些凭证无法恢复。服务日志写入 `TRIM_PKGVAR/service.log`，应用自身的滚动日志在 `data/logs/`。 [数据与安全](https://firlab.app/pt-tools/reference/security)
 
-升级会保留 `data` 目录。pt-tools 在启动时自动迁移数据库结构，并在迁移前生成备份；升级说明见[升级与备份](https://firlab.app/pt-tools/guide/upgrade)。
+请通过飞牛应用中心或 Moo 升级原生 FPK。升级会保留 `data` 目录。pt-tools 在启动时自动迁移数据库结构，并在迁移前生成备份。 [上游升级与备份说明](https://firlab.app/pt-tools/guide/upgrade)
 
 ## 首次使用
 

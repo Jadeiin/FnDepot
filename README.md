@@ -62,7 +62,7 @@ rm -f "$plan"
 
 ## 卸载
 
-在飞牛应用中心卸载时，四个应用都默认选择「保留数据」，便于重装时继续使用。选择「删除应用数据」会清空该应用的 `TRIM_PKGVAR`，包括 slskd 保存在其中的下载文件。应用中心负责管理目录本身。 [飞牛卸载向导文档](https://developer.fnnas.com/docs/core-concepts/wizard/) · [飞牛生命周期文档](https://developer.fnnas.com/docs/core-concepts/framework/)
+在飞牛应用中心卸载时，各应用都默认选择「保留数据」，便于重装时继续使用。选择「删除应用数据」会清空该应用的 `TRIM_PKGVAR`，包括 slskd 保存在其中的下载文件。应用中心负责管理目录本身。 [飞牛卸载向导文档](https://developer.fnnas.com/docs/core-concepts/wizard/) · [飞牛生命周期文档](https://developer.fnnas.com/docs/core-concepts/framework/)
 
 Moo 0.6.566 的一键卸载使用保留数据模式。 [Moo 卸载实现](https://github.com/Blue-Mink/moo/blob/v0.6.566/internal/api/store_ops.go#L387-L393)
 
