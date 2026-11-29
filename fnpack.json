@@ -154,6 +154,48 @@
       },
       "readme_url": "apps/kavita/README.md"
     },
+    "pt-tools": {
+      "display_name": "pt-tools",
+      "desc": "PT 站点自动化：RSS 下载、刷流辅种、追剧入库、签到保号与数据统计",
+      "platform": [
+        "x86",
+        "arm"
+      ],
+      "categories": [
+        "影音娱乐"
+      ],
+      "labels": [
+        "media"
+      ],
+      "icon_url": "apps/pt-tools/icon-256.png",
+      "maintainer": "sunerpy",
+      "maintainer_url": "https://github.com/sunerpy/pt-tools",
+      "distributor": "Jadeiin",
+      "distributor_url": "https://github.com/Jadeiin/FnDepot",
+      "run_as": "package",
+      "install_type": "",
+      "is_docker": false,
+      "service_port": "8080",
+      "releases": {
+        "1.1.2": {
+          "updated_at": "2026-11-29T05:30:26Z",
+          "changelog": "Upstream v1.1.2",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/pt-tools-v1.1.2/pt-tools_1.1.2_x86.fpk",
+              "sha256": "bff2f218f4d9f9d92d0d1ae27ca95c59e548740190c9c199309cd48fb25f1a19",
+              "size": 19906017
+            },
+            "arm": {
+              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/pt-tools-v1.1.2/pt-tools_1.1.2_arm.fpk",
+              "sha256": "7cc8328f1ded1331c6fe28dcce0fd23c7d9cf9a5b94c707066758daf2d631e1d",
+              "size": 16726119
+            }
+          }
+        }
+      },
+      "readme_url": "apps/pt-tools/README.md"
+    },
     "slskd": {
       "display_name": "slskd",
       "desc": "带 Web 界面的 Soulseek 客户端",
