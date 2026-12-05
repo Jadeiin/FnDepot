@@ -174,6 +174,8 @@ class PackageTests(unittest.TestCase):
             package = directory / "beszel-agent.fpk"
             fpk.build_community_package(output, package)
             fpk.verify_package(package, plan, "x86")
+            with self.assertRaisesRegex(ValueError, r"Missing file META-INF/signature\.json"):
+                fpk.verify_package(package, plan, "x86", signed=True)
             with tarfile.open(package, "r:gz") as archive:
                 manifest = archive.extractfile("manifest").read().decode()
                 self.assertIn("checkport=false\n", manifest)

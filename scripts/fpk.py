@@ -24,13 +24,13 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parent.parent
 ARCHES = {"x86": 62, "arm": 183}
 PACKAGE_REVISION_BASE = 100
-FNPACK_VERSION = "1.3.3"
+FNPACK_VERSION = "1.3.4"
 FNPACK_DOWNLOADS = {
     ("Linux", "x86_64"): (
-        "linux-amd64", "1464d6aa9b995ebecb263c5ec60f0f4a7cbf45e0ce887836755fd65abd647d1e",
+        "linux-amd64", "f1c8579c161b4dea79cbe193343a32a52b238a77312c73ade7672880408a0269",
     ),
     ("Darwin", "arm64"): (
-        "darwin-arm64", "2f933c55ec1bdd1f18aa175ce916cb571ae021f18a6d137edfdd7e8333877648",
+        "darwin-arm64", "7ebe7f98fd4ace4be29991a4c5c7637de265740d6f19db2177d351e5ed307e6f",
     ),
 }
 HOOKS = (
@@ -365,7 +365,7 @@ def build_community_package(project, output):
                 archive.add(entry, arcname=entry.name)
 
 
-def verify_package(path, plan, arch):
+def verify_package(path, plan, arch, *, signed=False):
     if not path.is_file():
         raise ValueError(f"fnpack did not produce {path.name}")
     scripts = tuple(f"cmd/{hook}" for hook in ("main", *HOOKS))
@@ -373,10 +373,16 @@ def verify_package(path, plan, arch):
         "manifest", "app.tgz", "ICON.PNG", "ICON_256.PNG",
         "config/privilege", "config/resource", "wizard/uninstall", *scripts,
     )
+    if signed:
+        required += ("META-INF/signature.json", "META-INF/checksums.json", "META-INF/developer.crt")
     with tarfile.open(path, "r:gz") as archive:
         for name in required:
-            if not archive.getmember(name).isfile():
-                raise ValueError(f"Missing regular file {name} in {path.name}")
+            try:
+                member = archive.getmember(name)
+            except KeyError as error:
+                raise ValueError(f"Missing file {name} in {path.name}") from error
+            if not member.isfile() or not member.size:
+                raise ValueError(f"Expected a non-empty regular file {name} in {path.name}")
         for name in scripts:
             if not archive.getmember(name).mode & stat.S_IXUSR:
                 raise ValueError(f"Lifecycle script {name} is not executable in {path.name}")
@@ -439,7 +445,7 @@ def build(args):
                 else:
                     subprocess.run([fnpack, "build", "--directory", project, *signing],
                                    cwd=work, env={**os.environ, "COPYFILE_DISABLE": "1"}, check=True)
-                verify_package(actual, plan, arch)
+                verify_package(actual, plan, arch, signed=args.key is not None)
                 package = staging / package_filename(app, upstream_version, arch, app.package_revision)
                 actual.rename(package)
                 packages.append(package)
