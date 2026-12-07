@@ -398,6 +398,26 @@ def verify_package(path, plan, arch, *, signed=False):
         raise ValueError(f"Unexpected manifest in {path.name}")
 
 
+def write_developer_center_files(staging, plan, packages):
+    app = APPS[plan["app"]]
+    icon = staging / "icon.png"
+    shutil.copyfile(ROOT / "apps" / plan["app"] / "icon-256.png", icon)
+    notes = staging / "DEVELOPER-CENTER.md"
+    package_list = "".join(f"- 安装包 {package.name}\n" for package in packages)
+    notes.write_text(
+        f"# 飞牛开发者中心上架材料 · {app.display_name}\n\n"
+        f"- 应用 ID {app.package_id}\n"
+        f"- 包内版本 {plan['version']}\n"
+        f"- [上游源码]({plan['source_url']})\n"
+        f"{package_list}\n"
+        "按 `SHA256SUMS` 校验后，在对应架构的 fnOS 设备上测试最终签名包。\n"
+        "上传通过测试的 FPK、图标和真实截图，填写审核说明。 "
+        "[飞牛开发者中心](https://developer.fnnas.com/console/)\n",
+        encoding="utf-8",
+    )
+    return icon, notes
+
+
 def build(args):
     with args.plan.open(encoding="utf-8") as source:
         plan = json.load(source)
@@ -413,15 +433,21 @@ def build(args):
     arches = tuple(app.assets) if all_arches else (args.arch,)
     if not all_arches and args.arch not in app.assets:
         raise ValueError(f"{slug} does not publish upstream assets for {args.arch}")
-    default_output = Path("dist") / release_tag
-    if not all_arches:
-        default_output /= args.arch
-    output = (args.out or default_output).resolve()
-    output.parent.mkdir(parents=True, exist_ok=True)
     if (args.key is None) != (args.cert is None):
         raise ValueError("Supply both --key and --cert for a signed package")
     if args.community and args.key:
         raise ValueError("Community packages do not use a developer key and certificate")
+    if args.developer_center and args.key is None:
+        raise ValueError("Supply --key and --cert for a Developer Center submission")
+
+    default_output = Path("dist")
+    if args.developer_center:
+        default_output /= "fnos-developer-center"
+    default_output /= release_tag
+    if not all_arches:
+        default_output /= args.arch
+    output = (args.out or default_output).resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
     signing = ["--nosign"]
     if args.key:
         signing = ["--key", str(args.key.resolve(strict=True)), "--cert", str(args.cert.resolve(strict=True))]
@@ -452,8 +478,9 @@ def build(args):
 
         sums = staging / "SHA256SUMS"
         sums.write_text("".join(f"{sha256(package)}  {package.name}\n" for package in packages), encoding="utf-8")
+        submission = write_developer_center_files(staging, plan, packages) if args.developer_center else ()
         output.mkdir(parents=True, exist_ok=True)
-        for item in (*packages, sums):
+        for item in (*packages, sums, *submission):
             item.replace(output / item.name)
             print(output / item.name, flush=True)
 
@@ -479,6 +506,8 @@ def main():
     package.add_argument("--community", action="store_true", help="build a community FPK without developer signing")
     package.add_argument("--key", type=Path)
     package.add_argument("--cert", type=Path)
+    package.add_argument("--developer-center", action="store_true",
+                         help="locally sign FPKs and prepare fnOS Developer Center submission files")
 
     args = parser.parse_args()
     try:

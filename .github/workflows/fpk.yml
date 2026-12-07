@@ -30,7 +30,7 @@ on:
         options: [signed, unsigned]
         default: signed
       developer_center:
-        description: Prepare signed FPKs for submission to the fnOS Developer Center
+        description: Export a build plan for local signing and fnOS Developer Center submission
         type: boolean
         default: false
 
@@ -58,7 +58,6 @@ jobs:
         env:
           SELECTED_APP: ${{ inputs.app || 'all' }}
           UPSTREAM_TAG: ${{ inputs.upstream_tag }}
-          DEVELOPER_CENTER: ${{ inputs.developer_center == true }}
           PUBLISH:
             ${{ (github.event_name == 'schedule' && vars.FNPACK_PUBLISH) ||
                 (github.event_name == 'workflow_dispatch' && inputs.publish && (inputs.signing || 'signed')) }}
@@ -74,10 +73,6 @@ jobs:
             unsigned) publish_mode=unsigned ;;
             *) publish_mode=debug ;;
           esac
-          if [[ "$DEVELOPER_CENTER" == true && "$publish_mode" == unsigned ]]; then
-            echo '::error::Select signed to publish to GitHub and prepare the fnOS Developer Center packages in the same run.'
-            exit 1
-          fi
           {
             echo "apps=$apps"
             echo "publish_mode=$publish_mode"
@@ -102,7 +97,6 @@ jobs:
       APP: ${{ matrix.app }}
       PUBLISH_MODE: ${{ needs.discover.outputs.publish_mode }}
       DEVELOPER_CENTER: ${{ inputs.developer_center == true }}
-      SIGN_FPK: ${{ needs.discover.outputs.publish_mode == 'signed' || inputs.developer_center == true }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,26 +111,23 @@ jobs:
           CAN_SIGN: ${{ secrets.FNPACK_SIGNING_KEY != '' && secrets.FNPACK_SIGNING_CERT != '' }}
         shell: bash
         run: |
-          if [[ "$SIGN_FPK" == true && "$CAN_SIGN" != true ]]; then
-            echo '::error::Signed packages require FNPACK_SIGNING_KEY and FNPACK_SIGNING_CERT.'
+          if [[ "$PUBLISH_MODE" == signed && "$CAN_SIGN" != true ]]; then
+            echo '::error::Signed publishing requires FNPACK_SIGNING_KEY and FNPACK_SIGNING_CERT.'
             exit 1
           fi
 
           python3 scripts/fpk.py resolve "$APP" --tag "$UPSTREAM_TAG" > "$RUNNER_TEMP/upstream.json"
           tag=$(jq -r '.release_tag' "$RUNNER_TEMP/upstream.json")
+          if [[ "$DEVELOPER_CENTER" == true ]]; then
+            echo "developer_center_artifact=fnos-developer-center-plan-${tag}-attempt-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+            printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/SOURCE_COMMIT"
+          fi
           artifact="fpk-${tag}-${GITHUB_SHA}"
           if [[ "$PUBLISH_MODE" != debug ]]; then
             if state=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null) && [[ "$state" == false ]]; then
-              echo "$tag is already published on GitHub."
-              if [[ "$DEVELOPER_CENTER" != true ]]; then
-                exit 0
-              fi
+              echo "$tag is already published."
+              exit 0
             fi
-          fi
-
-          if [[ "$DEVELOPER_CENTER" == true ]]; then
-            artifact="fnos-developer-center-${tag}-attempt-${GITHUB_RUN_ATTEMPT}"
-          elif [[ "$PUBLISH_MODE" != debug ]]; then
             artifact+="-$PUBLISH_MODE"
           else
             digest=$(sha256sum "$RUNNER_TEMP/upstream.json" | cut -c1-12)
@@ -158,14 +149,14 @@ jobs:
       - name: Build FPKs
         if: steps.plan.outputs.tag != ''
         env:
-          SIGNING_KEY: ${{ env.SIGN_FPK == 'true' && secrets.FNPACK_SIGNING_KEY || '' }}
-          SIGNING_CERT: ${{ env.SIGN_FPK == 'true' && secrets.FNPACK_SIGNING_CERT || '' }}
+          SIGNING_KEY: ${{ env.PUBLISH_MODE == 'signed' && secrets.FNPACK_SIGNING_KEY || '' }}
+          SIGNING_CERT: ${{ env.PUBLISH_MODE == 'signed' && secrets.FNPACK_SIGNING_CERT || '' }}
         shell: bash
         run: |
           build_options=()
           if [[ "$PUBLISH_MODE" == unsigned ]]; then
             build_options=(--community)
-          elif [[ "$SIGN_FPK" == true ]]; then
+          elif [[ "$PUBLISH_MODE" == signed ]]; then
             signing_dir=$(mktemp -d)
             trap 'rm -rf "$signing_dir"' EXIT
             (
@@ -180,25 +171,16 @@ jobs:
           cd dist
           sha256sum --check --strict SHA256SUMS
 
-      - name: Prepare fnOS Developer Center submission
-        if: steps.plan.outputs.tag != '' && env.DEVELOPER_CENTER == 'true'
-        shell: bash
-        run: |
-          config="apps/$APP/app.json"
-          package_id=$(jq -r '.package_id' "$config")
-          app_name=$(jq -r '.display_name' "$config")
-          version=$(jq -r '.version' "$RUNNER_TEMP/upstream.json")
-          source_url=$(jq -r '.source_url' "$RUNNER_TEMP/upstream.json")
-          cp "apps/$APP/icon-256.png" dist/icon.png
-          {
-            printf '# 飞牛开发者中心上架材料 · %s\n\n' "$app_name"
-            printf -- '- 应用 ID %s\n- 包内版本 %s\n- [上游源码](%s)\n' "$package_id" "$version" "$source_url"
-            for package in dist/*.fpk; do
-              printf -- '- 安装包 %s\n' "${package##*/}"
-            done
-            printf '\n解压后校验 SHA256SUMS，并在对应架构的 fnOS 设备上验证签名包。\n'
-            printf '上传已验证的 FPK、图标和真实截图，填写审核说明，审核通过后发布上线。 [飞牛开发者中心](https://developer.fnnas.com/console/)\n'
-          } | tee dist/DEVELOPER-CENTER.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload fnOS Developer Center build plan
+        if: steps.plan.outputs.developer_center_artifact != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.plan.outputs.developer_center_artifact }}
+          path: |
+            ${{ runner.temp }}/upstream.json
+            ${{ runner.temp }}/SOURCE_COMMIT
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload FPKs and checksums
         if: steps.plan.outputs.tag != ''
@@ -208,8 +190,6 @@ jobs:
           path: |
             dist/*.fpk
             dist/SHA256SUMS
-            dist/icon.png
-            dist/DEVELOPER-CENTER.md
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
