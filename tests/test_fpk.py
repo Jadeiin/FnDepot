@@ -128,7 +128,7 @@ class PackageTests(unittest.TestCase):
             pinned = {**app.runtime_assets["arm"], "size": runtime.stat().st_size, "sha256": fpk.sha256(runtime)}
             config = replace(app, runtime_assets={**app.runtime_assets, "arm": pinned})
             args = Namespace(plan=directory / "plan.json", arch="arm", out=directory / "out",
-                             asset_dir=directory, community=True, key=None, cert=None)
+                             asset_dir=directory, community=True, key=None, cert=None, developer_center=False)
             with patch.dict(fpk.APPS, {"stump": config}), redirect_stdout(io.StringIO()):
                 args.plan.write_text(json.dumps(fpk.resolve("stump", release)), encoding="utf-8")
                 fpk.build(args)
@@ -174,6 +174,8 @@ class PackageTests(unittest.TestCase):
             package = directory / "beszel-agent.fpk"
             fpk.build_community_package(output, package)
             fpk.verify_package(package, plan, "x86")
+            with self.assertRaisesRegex(ValueError, r"Missing file META-INF/signature\.json"):
+                fpk.verify_package(package, plan, "x86", signed=True)
             with tarfile.open(package, "r:gz") as archive:
                 manifest = archive.extractfile("manifest").read().decode()
                 self.assertIn("checkport=false\n", manifest)

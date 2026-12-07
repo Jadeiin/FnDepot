@@ -25,10 +25,14 @@ on:
         type: boolean
         default: false
       signing:
-        description: FPK signing mode when publishing
+        description: FPK signing mode for GitHub publishing
         type: choice
         options: [signed, unsigned]
         default: signed
+      developer_center:
+        description: Export a build plan for local signing and fnOS Developer Center submission
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -92,6 +96,7 @@ jobs:
     env:
       APP: ${{ matrix.app }}
       PUBLISH_MODE: ${{ needs.discover.outputs.publish_mode }}
+      DEVELOPER_CENTER: ${{ inputs.developer_center == true }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -113,6 +118,10 @@ jobs:
 
           python3 scripts/fpk.py resolve "$APP" --tag "$UPSTREAM_TAG" > "$RUNNER_TEMP/upstream.json"
           tag=$(jq -r '.release_tag' "$RUNNER_TEMP/upstream.json")
+          if [[ "$DEVELOPER_CENTER" == true ]]; then
+            echo "developer_center_artifact=fnos-developer-center-plan-${tag}-attempt-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+            printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/SOURCE_COMMIT"
+          fi
           artifact="fpk-${tag}-${GITHUB_SHA}"
           if [[ "$PUBLISH_MODE" != debug ]]; then
             if state=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null) && [[ "$state" == false ]]; then
@@ -161,6 +170,17 @@ jobs:
           python3 scripts/fpk.py build "$RUNNER_TEMP/upstream.json" --out dist "${build_options[@]}"
           cd dist
           sha256sum --check --strict SHA256SUMS
+
+      - name: Upload fnOS Developer Center build plan
+        if: steps.plan.outputs.developer_center_artifact != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.plan.outputs.developer_center_artifact }}
+          path: |
+            ${{ runner.temp }}/upstream.json
+            ${{ runner.temp }}/SOURCE_COMMIT
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload FPKs and checksums
         if: steps.plan.outputs.tag != ''

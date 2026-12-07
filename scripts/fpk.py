@@ -24,13 +24,13 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parent.parent
 ARCHES = {"x86": 62, "arm": 183}
 PACKAGE_REVISION_BASE = 100
-FNPACK_VERSION = "1.3.3"
+FNPACK_VERSION = "1.3.4"
 FNPACK_DOWNLOADS = {
     ("Linux", "x86_64"): (
-        "linux-amd64", "1464d6aa9b995ebecb263c5ec60f0f4a7cbf45e0ce887836755fd65abd647d1e",
+        "linux-amd64", "f1c8579c161b4dea79cbe193343a32a52b238a77312c73ade7672880408a0269",
     ),
     ("Darwin", "arm64"): (
-        "darwin-arm64", "2f933c55ec1bdd1f18aa175ce916cb571ae021f18a6d137edfdd7e8333877648",
+        "darwin-arm64", "7ebe7f98fd4ace4be29991a4c5c7637de265740d6f19db2177d351e5ed307e6f",
     ),
 }
 HOOKS = (
@@ -365,7 +365,7 @@ def build_community_package(project, output):
                 archive.add(entry, arcname=entry.name)
 
 
-def verify_package(path, plan, arch):
+def verify_package(path, plan, arch, *, signed=False):
     if not path.is_file():
         raise ValueError(f"fnpack did not produce {path.name}")
     scripts = tuple(f"cmd/{hook}" for hook in ("main", *HOOKS))
@@ -373,10 +373,16 @@ def verify_package(path, plan, arch):
         "manifest", "app.tgz", "ICON.PNG", "ICON_256.PNG",
         "config/privilege", "config/resource", "wizard/uninstall", *scripts,
     )
+    if signed:
+        required += ("META-INF/signature.json", "META-INF/checksums.json", "META-INF/developer.crt")
     with tarfile.open(path, "r:gz") as archive:
         for name in required:
-            if not archive.getmember(name).isfile():
-                raise ValueError(f"Missing regular file {name} in {path.name}")
+            try:
+                member = archive.getmember(name)
+            except KeyError as error:
+                raise ValueError(f"Missing file {name} in {path.name}") from error
+            if not member.isfile() or not member.size:
+                raise ValueError(f"Expected a non-empty regular file {name} in {path.name}")
         for name in scripts:
             if not archive.getmember(name).mode & stat.S_IXUSR:
                 raise ValueError(f"Lifecycle script {name} is not executable in {path.name}")
@@ -390,6 +396,26 @@ def verify_package(path, plan, arch):
     package_id = APPS[plan["app"]].package_id
     if (fields.get("appname"), fields.get("version"), fields.get("platform")) != (package_id, plan["version"], arch):
         raise ValueError(f"Unexpected manifest in {path.name}")
+
+
+def write_developer_center_files(staging, plan, packages):
+    app = APPS[plan["app"]]
+    icon = staging / "icon.png"
+    shutil.copyfile(ROOT / "apps" / plan["app"] / "icon-256.png", icon)
+    notes = staging / "DEVELOPER-CENTER.md"
+    package_list = "".join(f"- 安装包 {package.name}\n" for package in packages)
+    notes.write_text(
+        f"# 飞牛开发者中心上架材料 · {app.display_name}\n\n"
+        f"- 应用 ID {app.package_id}\n"
+        f"- 包内版本 {plan['version']}\n"
+        f"- [上游源码]({plan['source_url']})\n"
+        f"{package_list}\n"
+        "按 `SHA256SUMS` 校验后，在对应架构的 fnOS 设备上测试最终签名包。\n"
+        "上传通过测试的 FPK、图标和真实截图，填写审核说明。 "
+        "[飞牛开发者中心](https://developer.fnnas.com/console/)\n",
+        encoding="utf-8",
+    )
+    return icon, notes
 
 
 def build(args):
@@ -407,15 +433,21 @@ def build(args):
     arches = tuple(app.assets) if all_arches else (args.arch,)
     if not all_arches and args.arch not in app.assets:
         raise ValueError(f"{slug} does not publish upstream assets for {args.arch}")
-    default_output = Path("dist") / release_tag
-    if not all_arches:
-        default_output /= args.arch
-    output = (args.out or default_output).resolve()
-    output.parent.mkdir(parents=True, exist_ok=True)
     if (args.key is None) != (args.cert is None):
         raise ValueError("Supply both --key and --cert for a signed package")
     if args.community and args.key:
         raise ValueError("Community packages do not use a developer key and certificate")
+    if args.developer_center and args.key is None:
+        raise ValueError("Supply --key and --cert for a Developer Center submission")
+
+    default_output = Path("dist")
+    if args.developer_center:
+        default_output /= "fnos-developer-center"
+    default_output /= release_tag
+    if not all_arches:
+        default_output /= args.arch
+    output = (args.out or default_output).resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
     signing = ["--nosign"]
     if args.key:
         signing = ["--key", str(args.key.resolve(strict=True)), "--cert", str(args.cert.resolve(strict=True))]
@@ -439,15 +471,16 @@ def build(args):
                 else:
                     subprocess.run([fnpack, "build", "--directory", project, *signing],
                                    cwd=work, env={**os.environ, "COPYFILE_DISABLE": "1"}, check=True)
-                verify_package(actual, plan, arch)
+                verify_package(actual, plan, arch, signed=args.key is not None)
                 package = staging / package_filename(app, upstream_version, arch, app.package_revision)
                 actual.rename(package)
                 packages.append(package)
 
         sums = staging / "SHA256SUMS"
         sums.write_text("".join(f"{sha256(package)}  {package.name}\n" for package in packages), encoding="utf-8")
+        submission = write_developer_center_files(staging, plan, packages) if args.developer_center else ()
         output.mkdir(parents=True, exist_ok=True)
-        for item in (*packages, sums):
+        for item in (*packages, sums, *submission):
             item.replace(output / item.name)
             print(output / item.name, flush=True)
 
@@ -473,6 +506,8 @@ def main():
     package.add_argument("--community", action="store_true", help="build a community FPK without developer signing")
     package.add_argument("--key", type=Path)
     package.add_argument("--cert", type=Path)
+    package.add_argument("--developer-center", action="store_true",
+                         help="locally sign FPKs and prepare fnOS Developer Center submission files")
 
     args = parser.parse_args()
     try:

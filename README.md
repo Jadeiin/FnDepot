@@ -14,7 +14,7 @@ FnDepot 是飞牛 fnOS 原生 FPK 的打包与维护仓库。每个应用独立�
 
 ## 本地打包
 
-用 Python 3.9+。构建脚本会固定并校验 `fnpack` 1.3.3，在 Linux x86_64 和 macOS ARM64 上自动下载。其他构建主机可通过 `--fnpack /path/to/fnpack` 提供对应版本。产物和校验清单默认保存到 `dist/<发布标签>/`。 [fnpack 官方文档](https://developer.fnnas.com/docs/cli/fnpack/)
+用 Python 3.9+。构建脚本会固定并校验 `fnpack` 1.3.4，在 Linux x86_64 和 macOS ARM64 上自动下载。其他构建主机可通过 `--fnpack /path/to/fnpack` 提供对应版本。产物和校验清单默认保存到 `dist/<发布标签>/`。 [fnpack 官方文档](https://developer.fnnas.com/docs/cli/fnpack/)
 
 ```sh
 python3 scripts/fpk.py list
@@ -33,7 +33,23 @@ rm -f "$plan"
 手动发布时启用 `publish`，并选择 `signing`。GitHub Release 标签为 `<应用目录名>-v<上游版本>`，有打包修订时追加 `-r<修订号>`。已有正式 Release 会跳过，草稿可以在重跑时补齐。
 
 - `unsigned` 发布未签名的社区 FPK，适用于支持安装社区 FPK 的 fnOS 系统。将仓库 Actions 变量 `FNPACK_PUBLISH` 设为 `unsigned` 可启用定时跟版发布。
-- `signed` 使用 fnOS 开发者 PEM 私钥和证书，分别配置为 Actions Secrets `FNPACK_SIGNING_KEY` 和 `FNPACK_SIGNING_CERT`。将 Actions 变量 `FNPACK_PUBLISH` 设为 `signed` 或 `true` 可启用定时签名发布。本地构建可传 `--key` 和 `--cert`。
+- `signed` 读取仓库已有的 Actions Secrets `FNPACK_SIGNING_KEY` 和 `FNPACK_SIGNING_CERT`。将 Actions 变量 `FNPACK_PUBLISH` 设为 `signed` 或 `true` 可启用定时签名发布。申请飞牛开发者证书后可按下文在本地签名。
+
+## 提交飞牛应用中心
+
+飞牛于 2026 年 11 月 19 日在 `fnpack` 1.3.3 加入 FPK 签名支持，12 月 3 日更新到 1.3.4。应用首次上架和更新均需使用提交账号的有效证书签名，经开发者中心解析、审核后再点击「发布上线」。飞牛公开的开发文档提供网页提交入口，开放 API 面向 NAS 应用运行能力。 [开放平台更新日志](https://developer.fnnas.com/docs/update-log/) · [官方上架流程](https://developer.fnnas.com/docs/quick-started/publish-application/) · [开放 API 概览](https://developer.fnnas.com/api/overview/)
+
+1. 申请并激活飞牛开发者账号，在开发机上生成私钥和 CSR。向飞牛上传 CSR 并下载签发的证书。将私钥和配套证书存放在开发机上仓库之外的受保护目录。 [官方签名流程](https://developer.fnnas.com/docs/quick-started/app-signing/) · [应用上架协议](https://developer.fnnas.com/app-publishing/)
+2. 在 `Native fnOS FPKs` 工作流手动选择应用，勾选 `developer_center`，保留 `publish=false`。下载 `fnos-developer-center-plan-*` Artifact，解压得到 `upstream.json` 和 `SOURCE_COMMIT`。同标签已有 GitHub Release 时也可生成构建计划。
+3. 在开发机上使用 `SOURCE_COMMIT` 对应的 FnDepot 代码，运行下面的命令并替换文件路径。`dist/fnos-developer-center/<发布标签>/` 会包含各架构的签名 FPK、`SHA256SUMS`、图标和上架说明。
+
+   ```sh
+   python3 scripts/fpk.py build /path/to/upstream.json --developer-center \
+     --key /path/to/developer.key --cert /path/to/developer.crt
+   ```
+
+4. 在产物目录运行 `sha256sum -c SHA256SUMS`，在目标架构及系统版本上验证签名包的安装、升级和卸载。从已有社区包迁移时，用更高包内版本的签名包测试保留数据的覆盖升级。同一上游版本可按下文递增 `package_revision`。
+5. 在开发者中心创建应用或为已有应用新增版本。核对应用 ID、上游项目及素材的分发授权和已验证的系统范围。上传对应架构的 FPK、图标和真实截图，填写审核说明。飞牛审核通过后，在开发者中心点击「发布上线」。 [飞牛开发者中心](https://developer.fnnas.com/console/)
 
 ## 在 Moo 中订阅
 
