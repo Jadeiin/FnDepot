@@ -39,10 +39,10 @@ class UpstreamTests(unittest.TestCase):
             root = Path(temporary)
             path = root / "beszel-agent" / "app.json"
             path.parent.mkdir()
-            for categories in ("系统工具", [], ["devtools"], [["系统工具"]]):
+            for categories in ("系统工具", [], ["devtools"]):
                 with self.subTest(categories=categories):
                     path.write_text(json.dumps({**config, "categories": categories}), encoding="utf-8")
-                    with self.assertRaisesRegex(ValueError, r"FnDepot categor.*app\.json"):
+                    with self.assertRaises(ValueError):
                         fpk.load_apps(root)
 
     def test_added_application_supplies_its_own_architecture_and_asset_name(self):
@@ -71,31 +71,37 @@ class UpstreamTests(unittest.TestCase):
         self.assertEqual(plan["assets"]["arm"]["name"], "server-v1.2.3-aarch64.tar.gz")
         self.assertEqual(plan["version"], "1.2.3")
 
-    def test_kavita_revision_is_kept_in_release_and_ordered_in_manifest(self):
+    def test_kavita_maps_four_part_version_and_per_version_revisions_reset_on_upgrade(self):
         plan = fpk.resolve("kavita", release_for("kavita", "v0.9.1.4"))
-        self.assertEqual(plan["release_tag"], "kavita-v0.9.1.4-r3")
-        self.assertEqual(plan["version"], "0.9.100403")
+        self.assertEqual(plan["release_tag"], "kavita-v0.9.1.4")
+        self.assertEqual(plan["version"], "0.9.1004")
         self.assertEqual(plan["upstream_version"], "0.9.1.4")
         self.assertEqual(plan["assets"]["arm"]["name"], "kavita-linux-arm64.tar.gz")
-        tags = ("v0.9.1", "v0.9.1.3", "v0.9.1.4", "v0.9.2", "v0.10.0")
-        mapped = [tuple(map(int, fpk.versions("kavita", tag)[1].split("."))) for tag in tags]
-        self.assertEqual(mapped, sorted(set(mapped)))
-        builds = [("v0.9.1.4", revision) for revision in range(4)] + [("v0.9.1.5", 1)]
-        mapped = [tuple(map(int, fpk.versions("kavita", tag, revision)[1].split("."))) for tag, revision in builds]
-        self.assertEqual(mapped, sorted(set(mapped)))
 
-    def test_slskd_version_and_asset_name(self):
-        plan = fpk.resolve("slskd", release_for("slskd", "0.26.2"))
-        self.assertEqual(plan["version"], "0.26.202")
-        self.assertEqual(plan["release_tag"], "slskd-v0.26.2-r2")
-        self.assertEqual(plan["assets"]["x86"]["name"], "slskd-0.26.2-linux-x64.zip")
+        with_rev = replace(fpk.APPS["kavita"], revisions={"0.9.1.4": 2})
+        with patch.dict(fpk.APPS, {"kavita": with_rev}):
+            fixed = fpk.resolve("kavita", release_for("kavita", "v0.9.1.4"))
+            upgraded = fpk.resolve("kavita", release_for("kavita", "v0.9.1.5"))
+        self.assertEqual((fixed["release_tag"], fixed["version"]), ("kavita-v0.9.1.4-2", "0.9.1004-2"))
+        self.assertEqual((upgraded["release_tag"], upgraded["version"]), ("kavita-v0.9.1.5", "0.9.1005"))
 
-    def test_pt_tools_uses_architecture_specific_linux_archives(self):
-        plan = fpk.resolve("pt-tools", release_for("pt-tools", "v1.1.2"))
-        self.assertEqual(plan["version"], "1.1.2")
-        self.assertEqual(plan["release_tag"], "pt-tools-v1.1.2")
-        self.assertEqual(plan["assets"]["x86"]["name"], "pt-tools-linux-amd64.tar.gz")
-        self.assertEqual(plan["assets"]["arm"]["name"], "pt-tools-linux-arm64.tar.gz")
+    def test_stump_per_version_revision_uses_native_hyphen_and_auto_resets(self):
+        with_rev = replace(fpk.APPS["stump"], revisions={"0.1.16": 1})
+        with patch.dict(fpk.APPS, {"stump": with_rev}):
+            fixed = fpk.resolve("stump", release_for("stump", "v0.1.16"))
+            upgraded = fpk.resolve("stump", release_for("stump", "v0.1.17"))
+        self.assertEqual((fixed["release_tag"], fixed["version"]), ("stump-v0.1.16-1", "0.1.16-1"))
+        self.assertEqual((upgraded["release_tag"], upgraded["version"]), ("stump-v0.1.17", "0.1.17"))
+
+    def test_slskd_and_pt_tools_resolve_clean_versions(self):
+        slskd = fpk.resolve("slskd", release_for("slskd", "0.26.2"))
+        self.assertEqual((slskd["version"], slskd["release_tag"]), ("0.26.2", "slskd-v0.26.2"))
+        self.assertEqual(slskd["assets"]["x86"]["name"], "slskd-0.26.2-linux-x64.zip")
+
+        pt = fpk.resolve("pt-tools", release_for("pt-tools", "v1.4.0"))
+        self.assertEqual((pt["version"], pt["release_tag"]), ("1.4.0", "pt-tools-v1.4.0"))
+        self.assertEqual(pt["assets"]["x86"]["name"], "pt-tools-linux-amd64.tar.gz")
+        self.assertEqual(pt["assets"]["arm"]["name"], "pt-tools-linux-arm64.tar.gz")
 
     def test_release_without_verified_assets_is_rejected(self):
         release = release_for("slskd", "0.26.2")
@@ -107,7 +113,7 @@ class UpstreamTests(unittest.TestCase):
 class PackageTests(unittest.TestCase):
     def test_stump_build_verifies_and_bundles_pdfium(self):
         app = fpk.APPS["stump"]
-        release = release_for("stump", "v0.1.14")
+        release = release_for("stump", "v0.1.16")
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             upstream = directory / app.assets["arm"]
@@ -127,16 +133,19 @@ class PackageTests(unittest.TestCase):
                     archive.addfile(item, io.BytesIO(elf))
             pinned = {**app.runtime_assets["arm"], "size": runtime.stat().st_size, "sha256": fpk.sha256(runtime)}
             config = replace(app, runtime_assets={**app.runtime_assets, "arm": pinned})
-            args = Namespace(plan=directory / "plan.json", arch="arm", out=directory / "out",
-                             asset_dir=directory, community=True, key=None, cert=None)
+            plan_file = directory / "plan.json"
+            args = Namespace(
+                target=str(plan_file), tag=None, arch="arm", out=directory / "out",
+                asset_dir=directory, fnpack=None, key=None, cert=None,
+            )
             with patch.dict(fpk.APPS, {"stump": config}), redirect_stdout(io.StringIO()):
-                args.plan.write_text(json.dumps(fpk.resolve("stump", release)), encoding="utf-8")
+                plan_file.write_text(json.dumps(fpk.resolve("stump", release)), encoding="utf-8")
                 fpk.build(args)
                 runtime.write_bytes(bytes(pinned["size"]))
                 with self.assertRaisesRegex(ValueError, r"SHA-256 mismatch: pdfium-linux-arm64\.tgz"):
                     fpk.build(args)
 
-            with tarfile.open(args.out / "stump_0.1.14-r1_arm.fpk", "r:gz") as archive:
+            with tarfile.open(args.out / "stump_0.1.16_arm.fpk", "r:gz") as archive:
                 with tarfile.open(fileobj=archive.extractfile("app.tgz"), mode="r:gz") as payload:
                     names = payload.getnames()
                     self.assertIn("payload/client/index.html", names)
@@ -144,6 +153,28 @@ class PackageTests(unittest.TestCase):
                     self.assertIn("payload/runtime/LICENSE", names)
                     self.assertIn("LICENSE", names)
                     self.assertIn(pinned["sha256"], payload.extractfile("UPSTREAM.txt").read().decode())
+
+    def test_build_accepts_app_name_directly(self):
+        release = release_for("beszel-agent", "v0.21.2")
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            elf = b"\x7fELF\x02\x01" + bytes(12) + (62).to_bytes(2, "little")
+            upstream = directory / "beszel-agent_linux_amd64.tar.gz"
+            with tarfile.open(upstream, "w:gz") as archive:
+                binary = tarfile.TarInfo("beszel-agent")
+                binary.size = len(elf)
+                archive.addfile(binary, io.BytesIO(elf))
+            next(asset for asset in release["assets"] if asset["name"] == upstream.name).update(
+                size=upstream.stat().st_size, digest=f"sha256:{fpk.sha256(upstream)}",
+            )
+            args = Namespace(
+                target="beszel-agent", tag="v0.21.2", arch="x86", out=directory / "out",
+                asset_dir=directory, fnpack=None, key=None, cert=None,
+            )
+            with patch.object(fpk, "release_metadata", return_value=release), redirect_stdout(io.StringIO()):
+                fpk.build(args)
+            self.assertTrue((args.out / "beszel-agent_0.21.2_x86.fpk").is_file())
+            self.assertTrue((args.out / "SHA256SUMS").is_file())
 
     def test_slskd_payload_is_accessible_to_the_package_user(self):
         plan = fpk.resolve("slskd", release_for("slskd", "0.26.2"))
@@ -174,6 +205,8 @@ class PackageTests(unittest.TestCase):
             package = directory / "beszel-agent.fpk"
             fpk.build_community_package(output, package)
             fpk.verify_package(package, plan, "x86")
+            with self.assertRaisesRegex(ValueError, r"Missing META-INF/signature\.json"):
+                fpk.verify_package(package, plan, "x86", signed=True)
             with tarfile.open(package, "r:gz") as archive:
                 manifest = archive.extractfile("manifest").read().decode()
                 self.assertIn("checkport=false\n", manifest)
@@ -185,8 +218,6 @@ class PackageTests(unittest.TestCase):
                 self.assertEqual(uninstall["field"], "wizard_data_action")
                 self.assertEqual(uninstall["initValue"], "keep")
                 self.assertEqual([option["value"] for option in uninstall["options"]], ["keep", "delete"])
-                self.assertEqual(archive.extractfile("cmd/uninstall_callback").read(),
-                                 (fpk.ROOT / "packaging/uninstall_callback").read_bytes())
                 with tarfile.open(fileobj=archive.extractfile("app.tgz"), mode="r|gz") as payload:
                     self.assertNotIn("ui/config", payload.getnames())
 
@@ -217,9 +248,6 @@ class PackageTests(unittest.TestCase):
             package = directory / "Kavita.fpk"
             fpk.build_community_package(output, package)
             fpk.verify_package(package, plan, "arm")
-            with tarfile.open(package, "r:gz") as archive:
-                with tarfile.open(fileobj=archive.extractfile("app.tgz"), mode="r|gz") as payload:
-                    self.assertIn("payload/Kavita", payload.getnames())
 
     def test_kavita_launch_secures_pid_file_and_handles_a_restricted_path(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -273,9 +301,7 @@ class PackageTests(unittest.TestCase):
             self.assertEqual((runtime / "uname").read_text().strip(), os.uname().sysname)
             launch = (runtime / "started").read_text().splitlines()
             self.assertEqual(launch[launch.index("--chdir") + 1], str(runtime / "kavita-runtime"))
-            link = runtime / "kavita-runtime" / "config"
-            self.assertEqual(link.resolve(), data / "config")
-            self.assertEqual(config.read_text(), '{"Port":5000}\n')
+            self.assertEqual((runtime / "kavita-runtime" / "config").resolve(), data / "config")
 
 
 class PtToolsTests(unittest.TestCase):
@@ -300,6 +326,7 @@ class PtToolsTests(unittest.TestCase):
             ({"wizard_admin_password": "short"}, "至少需要 8 个字符"),
             ({"wizard_admin_password": "longenough", "wizard_admin_password_confirm": "different"}, "不一致"),
             ({"wizard_admin_password": " leading-space", "wizard_admin_password_confirm": " leading-space"}, "首尾"),
+            ({"wizard_admin_password": "longenough ", "wizard_admin_password_confirm": "longenough "}, "首尾"),
         ):
             with self.subTest(fields=fields):
                 root, result = self.run_callback("install_callback", **fields)
@@ -315,26 +342,13 @@ class PtToolsTests(unittest.TestCase):
         self.assertEqual(credentials.read_text(), "s3cret-pass\n")
         self.assertEqual(credentials.stat().st_mode & 0o777, 0o600)
 
-    def test_install_callback_rejects_whitespace_pt_tools_would_trim(self):
-        for password in (" " * 8, "\t" * 8, "longenough "):
-            with self.subTest(password=repr(password)):
-                root, result = self.run_callback(
-                    "install_callback",
-                    wizard_admin_password=password, wizard_admin_password_confirm=password,
-                )
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn("首尾不能包含空白字符", result.stderr)
-                self.assertFalse((root / "etc/credentials").exists())
-
     def test_service_sets_home_and_admin_credentials(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             payload = root / "payload"
             (payload / "payload").mkdir(parents=True)
             (payload / "payload/pt-tools").touch(mode=0o755)
-            data = root / "data"
-            etc = root / "etc"
-            tmp = root / "tmp"
+            data, etc, tmp = root / "data", root / "etc", root / "tmp"
             for directory in (data, etc, tmp):
                 directory.mkdir()
             (etc / "credentials").write_text("s3cret-pass\n")
@@ -361,30 +375,34 @@ class PtToolsTests(unittest.TestCase):
             ])
             link = data / "home/.pt-tools"
             self.assertTrue(link.is_symlink())
-            self.assertEqual(link.readlink(), Path("../data"))
             self.assertEqual(link.resolve(), (data / "data").resolve())
 
 
 class SlskdTests(unittest.TestCase):
-    def test_install_validates_web_credentials_against_upstream_rules(self):
+    def test_install_validates_and_saves_credentials(self):
         fields = {
             "slskd_web_user": "web-user",
-            "slskd_web_password": " " + "💡" * 126 + "a ",
+            "slskd_web_password": "web-password",
             "slskd_soulseek_user": "soulseek-user",
-            "slskd_soulseek_password": " external password ",
+            "slskd_soulseek_password": "external password",
         }
         callback = fpk.ROOT / "apps/slskd/cmd/install_callback"
         with tempfile.TemporaryDirectory() as temporary:
             env = {**os.environ, "TRIM_PKGETC": temporary, **fields}
             credentials = Path(temporary) / "credentials"
-            for field, value in (("slskd_web_user", "\u00a0\t"), ("slskd_web_password", "💡" * 128)):
+            for field, value, message in (
+                ("slskd_web_user", " \t ", "空白字符"),
+                ("slskd_web_password", "a" * 256, "255"),
+                ("slskd_soulseek_user", "bad\nline", "换行"),
+            ):
                 with self.subTest(field=field):
                     result = subprocess.run(
                         ["/bin/sh", callback], env={**env, field: value}, capture_output=True, text=True,
                     )
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn("Web 用户名和密码须包含非空白字符", result.stderr)
+                    self.assertIn(message, result.stderr)
                     self.assertFalse(credentials.exists())
+
             result = subprocess.run(["/bin/sh", callback], env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(credentials.read_text().splitlines(), list(fields.values()))

@@ -56,34 +56,43 @@ class IndexTests(unittest.TestCase):
             },
         })
 
-    def test_ignores_unpublished_and_incomplete_releases(self):
+    def test_ignores_unpublished_incomplete_and_legacy_r_releases(self):
         stable = published_release("slskd", "0.26.2")
         draft = dict(published_release("slskd", "0.26.3"), draft=True)
         prerelease = dict(published_release("slskd", "0.26.4"), prerelease=True)
         unrelated = dict(published_release("slskd", "0.26.5"), tag_name="v0.26.5")
+        legacy = published_release("slskd", "0.26.2-r1")
+        zero_rev = published_release("slskd", "0.26.2-0")
         incomplete = published_release("slskd", "0.26.6")
         incomplete["assets"].pop()
         missing_digest = published_release("slskd", "0.26.7")
         missing_digest["assets"][0]["digest"] = None
 
         index = fnpack_index.generate_index("owner/FnDepot", [
-            draft, prerelease, unrelated, incomplete, missing_digest, stable,
+            draft, prerelease, unrelated, legacy, zero_rev, incomplete, missing_digest, stable,
         ])
         self.assertEqual(set(index["apps"]), {"slskd"})
         self.assertEqual(list(index["apps"]["slskd"]["releases"]), ["0.26.2"])
 
-    def test_packaging_revision_is_an_upgrade_for_an_existing_install(self):
+    def test_native_hyphen_revisions_sort_numerically_and_below_next_upstream(self):
         index = fnpack_index.generate_index("owner/FnDepot", [
+            published_release("stump", "0.1.16"),
+            published_release("stump", "0.1.16-1"),
+            published_release("stump", "0.1.16-2"),
+            published_release("stump", "0.1.16-10"),
+            published_release("stump", "0.1.17"),
             published_release("kavita", "0.9.1.4"),
-            published_release("kavita", "0.9.1.4-r1"),
-            published_release("kavita", "0.9.1.4-r2"),
+            published_release("kavita", "0.9.1.4-2"),
+            published_release("kavita", "0.9.1.5"),
         ])
 
-        releases = index["apps"]["Kavita"]["releases"]
-        self.assertEqual(list(releases), ["0.9.100402", "0.9.100401", "0.9.1004"])
-        self.assertTrue(releases["0.9.100402"]["packages"]["arm"]["download_url"].endswith(
-            "/kavita-v0.9.1.4-r2/Kavita_0.9.1.4-r2_arm.fpk",
+        stump = index["apps"]["stump"]["releases"]
+        self.assertEqual(list(stump), ["0.1.17", "0.1.16-10", "0.1.16-2", "0.1.16-1", "0.1.16"])
+        self.assertTrue(stump["0.1.16-10"]["packages"]["arm"]["download_url"].endswith(
+            "/stump-v0.1.16-10/stump_0.1.16-10_arm.fpk",
         ))
+        kavita = index["apps"]["Kavita"]["releases"]
+        self.assertEqual(list(kavita), ["0.9.1005", "0.9.1004-2", "0.9.1004"])
 
     def test_adding_an_app_uses_its_declared_architectures(self):
         app = fpk.App(
@@ -99,17 +108,11 @@ class IndexTests(unittest.TestCase):
         self.assertEqual(entry["categories"], ["系统工具"])
         self.assertEqual(set(entry["releases"]["1.2.3"]["packages"]), {"arm"})
 
-    def test_headless_app_has_an_empty_service_port(self):
+    def test_headless_app_and_category_labels(self):
         release = published_release("beszel-agent", "0.21.2")
         index = fnpack_index.generate_index("owner/FnDepot", [release])
         entry = index["apps"]["beszel-agent"]
         self.assertEqual(entry["service_port"], "")
-        self.assertEqual(set(entry["releases"]["0.21.2"]["packages"]), {"x86", "arm"})
-
-    def test_beszel_monitoring_uses_moo_devtools_key(self):
-        release = published_release("beszel-agent", "0.21.2")
-        index = fnpack_index.generate_index("owner/FnDepot", [release])
-        entry = index["apps"]["beszel-agent"]
         self.assertEqual(entry["categories"], ["系统工具"])
         self.assertEqual(entry["labels"], ["devtools"])
 

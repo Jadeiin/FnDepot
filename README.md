@@ -12,60 +12,42 @@ FnDepot 是飞牛 fnOS 原生 FPK 的打包与维护仓库。每个应用独立�
 | [pt-tools](apps/pt-tools/README.md) | `pt-tools` | x86_64、ARM64 | `8080` |
 | [Stump](apps/stump/README.md) | `stump` | x86_64、ARM64 | `10801` |
 
-## 本地打包
-
-用 Python 3.9+。构建脚本会固定并校验 `fnpack` 1.3.3，在 Linux x86_64 和 macOS ARM64 上自动下载。其他构建主机可通过 `--fnpack /path/to/fnpack` 提供对应版本。产物和校验清单默认保存到 `dist/<发布标签>/`。 [fnpack 官方文档](https://developer.fnnas.com/docs/cli/fnpack/)
-
-```sh
-python3 scripts/fpk.py list
-app=slskd
-plan=$(mktemp)
-python3 scripts/fpk.py resolve "$app" > "$plan" && python3 scripts/fpk.py build "$plan"
-rm -f "$plan"
-```
-
-`resolve` 默认取 GitHub 的最新稳定 Release。用 `--tag` 可指定完整的上游 Tag。`build` 默认构建应用声明的所有架构，也可用 `--arch x86` 或 `--arch arm` 选择其中一个。`resolve --metadata` 和 `build --asset-dir` 可以复用已下载的 Release JSON 和产物，构建仍校验每个资产的大小和 SHA-256。
-
-## 自动跟版
-
-工作流从 `apps/*/app.json` 生成构建矩阵，每天检查已登记的上游。相关变更推送到 `main` 时也会触发。手动运行时可以输入应用目录名，默认 `all`。指定上游 Tag 时需要选择单个应用。默认以调试模式打包，将 FPK 和 `SHA256SUMS` 上传为保留 14 天的 Actions Artifact。定时任务会复用同一提交、同一上游资产的有效 Artifact。 [GitHub Actions 工作流](.github/workflows/fpk.yml)
-
-手动发布时启用 `publish`，并选择 `signing`。GitHub Release 标签为 `<应用目录名>-v<上游版本>`，有打包修订时追加 `-r<修订号>`。已有正式 Release 会跳过，草稿可以在重跑时补齐。
-
-- `unsigned` 发布未签名的社区 FPK，适用于支持安装社区 FPK 的 fnOS 系统。将仓库 Actions 变量 `FNPACK_PUBLISH` 设为 `unsigned` 可启用定时跟版发布。
-- `signed` 使用 fnOS 开发者 PEM 私钥和证书，分别配置为 Actions Secrets `FNPACK_SIGNING_KEY` 和 `FNPACK_SIGNING_CERT`。将 Actions 变量 `FNPACK_PUBLISH` 设为 `signed` 或 `true` 可启用定时签名发布。本地构建可传 `--key` 和 `--cert`。
-
 ## 在 Moo 中订阅
 
-1. 在 Moo 的应用源设置中添加这个 GitHub 仓库地址，或直接粘贴默认分支下 `fnpack.json` 的 Raw 链接。 [Jadeiin 应用源](https://raw.githubusercontent.com/Jadeiin/FnDepot/main/fnpack.json) · [Moo 应用源协议](https://github.com/Blue-Mink/moo/blob/v0.6.566/docs/Moo%E5%BA%94%E7%94%A8%E6%BA%90%E5%8D%8F%E8%AE%AE.md)
-2. 源同步后即可选择安装。Moo 通过 FPK 的应用 ID 和包内版本匹配可用更新。Kavita 的应用 ID 为 `Kavita`，上游 `v0.9.1.4` 的打包修订 `r2` 对应包内版本 `0.9.100402`。
+在 Moo 的应用源设置中添加本仓库地址，或直接粘贴 [fnpack.json](https://raw.githubusercontent.com/Jadeiin/FnDepot/main/fnpack.json) 的 Raw 链接。
 
-发布完成后，工作流用正式 Release 中各架构 FPK 的下载地址、SHA-256 和字节大小更新默认分支上的 [fnpack.json](fnpack.json)。首次发布前索引为空。重跑发布也会同步已有 Release。
+## 本地打包与开发者中心签名
+
+需要 Python 3.9+。产物和 `SHA256SUMS` 默认保存到 `dist/<发布标签>/`。
+
+```sh
+# 列出应用
+python3 scripts/fpk.py list
+
+# 打包未签名社区 FPK（默认构建所有声明架构，可用 --tag / --arch 指定）
+python3 scripts/fpk.py build stump
+
+# 本地签名打包，用于提交飞牛开发者中心（自动下载并校验 fnpack 1.3.4）
+python3 scripts/fpk.py build beszel-agent \
+  --key /path/to/developer.key --cert /path/to/developer.crt
+```
+
+- **私钥只留在开发机**：不要将开发者私钥上传到 GitHub Secrets 或仓库。仅在本地使用 `--key` 和 `--cert` 签名、经真机测试后再到[飞牛开发者中心](https://developer.fnnas.com/console/)提审上架。 [官方签名流程](https://developer.fnnas.com/docs/quick-started/app-signing/) · [官方上架流程](https://developer.fnnas.com/docs/quick-started/publish-application/)
+- 其他系统或离线环境可通过 `--fnpack` 和 `--asset-dir` 指定本地文件，构建仍校验所有资产的大小与 SHA-256。
+
+## 自动跟版（GitHub Actions）
+
+[工作流](.github/workflows/fpk.yml)每 6 小时检查一次各应用上游最新稳定 Release，推送到 `main` 时也会跑一次校验构建：
+
+- **社区源自动发布**：将仓库 Actions 变量 `FNPACK_PUBLISH` 设为 `true`，定时任务会自动构建无签名社区 FPK、发布 GitHub Release 并同步更新 [fnpack.json](fnpack.json)。手动触发时勾选 `publish` 即可发布。
+- **版本规则**：包内版本采用 fnOS 原生 `x.y.z`（四段上游如 Kavita 按 `major.minor.(patch * 1000 + fourth)` 映射为三段）。若需在同一上游版本上发布打包修复，在对应 `app.json` 中添加按版本绑定的 `"revisions": {"0.1.16": 1}`，生成 `0.1.16-1`；下次上游升级时自动回到无后缀版本号。
 
 ## 添加应用
 
-1. 在 `apps/<名称>/` 新建 `app.json`，填写 GitHub 上游仓库、稳定且唯一的 `package_id`、应用信息和 Linux 可执行文件名。有 Web 界面的应用用 `port` 指定桌面入口端口。`assets` 按 `x86` 或 `arm` 声明可用的 ZIP 或 TAR.GZ 文件名，可用 `{tag}` 引用完整 Tag，用 `{version}` 引用去掉 `v` 前缀的版本。四段版本的上游设 `version_parts` 为 `4`，包内版本按 `major.minor.(patch * 1000 + revision)` 转成三段。`categories` 可选，填写一到两个 FnDepot V2 固定值，第一项为主分类，默认是 `["系统工具"]`。 [应用配置示例](apps/slskd/app.json) · [FnDepot V2 分类](https://github.com/EWEDLCM/FnDepot/blob/main/README.md#42-固定分类)
-2. 放入 `service.sh`、`icon-64.png`、`icon-256.png`。`service.sh` 设置 `binary` 并定义 `start_service`，用共享的 `launch` 启动原生程序。`package_user` 可指定运行用户和组，省略时用包 ID 将连字符替换为下划线。需要向导或自定义生命周期回调时，按 fnOS 文件名放到应用目录的 `wizard/` 或 `cmd/`。 [运行适配示例](apps/slskd/service.sh) · [共享生命周期脚本](packaging/main)
-3. 用 `python3 scripts/fpk.py list` 确认应用已发现，按本地打包流程生成 FPK，再到测试设备验证安装和升级。可添加 `README.md` 作为 Moo 应用详情页的安装说明。
-
-应用可以通过 `runtime_assets` 为每个架构附带一个运行库归档。每条记录填写 `name`、`url`、`size` 和 `sha256`，归档校验后解压到 `payload/runtime`。用 `--asset-dir` 构建时也须放入这些归档。若上游归档缺少应用许可，可在应用目录添加 `LICENSE` 随包提供。 [Stump 配置示例](apps/stump/app.json)
-
-索引的 `categories` 使用 FnDepot V2 的分类值，`labels` 按相同顺序使用 Moo 的分类键。例如 `系统工具` 对应 `devtools`（开发工具）。 [Moo 分类清单](https://github.com/Blue-Mink/moo/blob/v0.6.566/docs/Moo%E5%BA%94%E7%94%A8%E6%BA%90%E5%8D%8F%E8%AE%AE.md#L217-L239)
-
-`package_revision` 默认是 `0`。在同一上游版本上发布打包修复时，将其设为 `1` 到 `99` 之间的递增值。包内版本的末段会乘以 `100` 再加上修订号。启用后，跟进新上游版本时继续使用非零修订号，保持包版本递增。
-
-## 安装验证
-
-在测试设备上用飞牛应用中心手动安装与设备匹配的架构。默认产物是 `fnpack --nosign` 生成的本地调试包。 [飞牛测试应用文档](https://developer.fnnas.com/docs/quick-started/test-application/)
-
-共享启动脚本将日志写到各应用的 `TRIM_PKGVAR/service.log`。测试时检查启停和覆盖升级后数据是否保留。应用专属配置见收录列表中的安装说明。
-
-## 卸载
-
-在飞牛应用中心卸载时，各应用都默认选择「保留数据」，便于重装时继续使用。选择「删除应用数据」会清空该应用的 `TRIM_PKGVAR`，包括 slskd 保存在其中的下载文件。应用中心负责管理目录本身。 [飞牛卸载向导文档](https://developer.fnnas.com/docs/core-concepts/wizard/) · [飞牛生命周期文档](https://developer.fnnas.com/docs/core-concepts/framework/)
-
-Moo 0.6.566 的一键卸载使用保留数据模式。 [Moo 卸载实现](https://github.com/Blue-Mink/moo/blob/v0.6.566/internal/api/store_ops.go#L387-L393)
+1. 在 `apps/<名称>/` 新建 `app.json`，填写上游仓库、`package_id`、应用信息、可执行文件名和各架构资产文件名（支持 `{tag}` / `{version}`）。Web 应用填写 `port`，四段版本填 `"version_parts": 4`，附带运行库时填 `runtime_assets`，`categories` 填一到两个 FnDepot V2 固定分类。参考 [slskd](apps/slskd/app.json) 与 [Stump](apps/stump/app.json)。
+2. 放入 `service.sh`、`icon-64.png`、`icon-256.png`，按需添加 `README.md`、`LICENSE`、`wizard/` 或 `cmd/`。共享生命周期脚本见 [packaging/main](packaging/main)，日志写入 `TRIM_PKGVAR/service.log`。
+3. 卸载默认保留 `TRIM_PKGVAR` 数据，选择「删除应用数据」时由 [uninstall_callback](packaging/uninstall_callback) 清理。
 
 ## 来源
 
-打包保留上游归档中的许可文件，并在 `UPSTREAM.txt` 记录源码、二进制资产和 SHA-256。图标来源见各应用说明。
+打包保留上游归档中的许可文件，并在 `UPSTREAM.txt` 记录源码、资产下载地址和 SHA-256。

@@ -23,15 +23,20 @@ MOO_CATEGORY_KEYS = {
 }
 
 
-def release_packages(app, upstream_version, package_revision, release, repo_url):
+def version_key(version):
+    core, _, rev = version.partition("-")
+    return tuple(int(part) for part in core.split(".")), int(rev) if rev else 0
+
+
+def release_packages(app, upstream_version, revision, release, repo_url):
     assets = {asset["name"]: asset for asset in release["assets"] if asset["state"] == "uploaded"}
     packages = {}
     for arch in app.assets:
-        name = package_filename(app, upstream_version, arch, package_revision)
+        name = package_filename(app, upstream_version, arch, revision)
         asset = assets.get(name, {})
         digest = asset.get("digest") or ""
         size = asset.get("size")
-        if not re.fullmatch(r"sha256:[a-f0-9]{64}", digest) or type(size) is not int or size <= 0:
+        if not re.fullmatch(r"sha256:[a-f0-9]{64}", digest) or not isinstance(size, int) or size <= 0:
             return {}
         packages[arch] = {
             "download_url": f"{repo_url}/releases/download/{release['tag_name']}/{quote(name, safe='')}",
@@ -46,27 +51,28 @@ def generate_index(repository, releases):
     repo_url = f"https://github.com/{repository}"
     app_releases = {slug: {} for slug in APPS}
 
-    # Preserve the first published package if two upstream tags map to the same FPK version.
     for release in sorted(releases, key=lambda item: (item.get("published_at") or "", item["tag_name"])):
         if release["draft"] or release["prerelease"] or not release.get("published_at"):
             continue
-        slug, _, tag = release["tag_name"].rpartition("-v")
+        slug, _, raw = release["tag_name"].rpartition("-v")
         if slug not in APPS:
             continue
-        tag, _, revision = tag.partition("-r")
+        upstream_tag, sep, rev_str = raw.partition("-")
+        if sep and not re.fullmatch(r"[1-9][0-9]*", rev_str):
+            continue
+        revision = int(rev_str) if sep else 0
         try:
-            package_revision = int(revision) if revision else 0
-            upstream_version, version = versions(slug, tag, package_revision)
+            upstream_version, version = versions(slug, upstream_tag, revision)
         except ValueError:
             continue
-        full_version = release_version(upstream_version, package_revision)
+        full_version = release_version(upstream_version, revision)
         if release["tag_name"] != f"{slug}-v{full_version}" or version in app_releases[slug]:
             continue
-        packages = release_packages(APPS[slug], upstream_version, package_revision, release, repo_url)
+        packages = release_packages(APPS[slug], upstream_version, revision, release, repo_url)
         if packages:
             app_releases[slug][version] = {
                 "updated_at": release["published_at"],
-                "changelog": f"Upstream v{upstream_version}" + (f" · FPK r{package_revision}" if package_revision else ""),
+                "changelog": f"Upstream v{full_version}",
                 "packages": packages,
             }
 
@@ -75,7 +81,7 @@ def generate_index(repository, releases):
         app_versions = app_releases[slug]
         if not app_versions:
             continue
-        ordered = sorted(app_versions, key=lambda version: tuple(map(int, version.split("."))), reverse=True)
+        ordered = sorted(app_versions, key=version_key, reverse=True)
         entry = {
             "display_name": app.display_name,
             "desc": app.description,
@@ -110,13 +116,9 @@ def main():
     parser.add_argument("releases", type=Path, help="JSON array from the GitHub Releases REST API")
     parser.add_argument("--out", type=Path, default=Path("fnpack.json"))
     args = parser.parse_args()
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repository):
-        parser.error("repository must use the OWNER/REPO format")
     try:
         with args.releases.open(encoding="utf-8") as source:
             releases = json.load(source)
-        if not isinstance(releases, list):
-            raise ValueError("Expected a JSON array of GitHub Releases")
         index = generate_index(args.repository, releases)
         args.out.write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except (OSError, ValueError, KeyError) as error:
