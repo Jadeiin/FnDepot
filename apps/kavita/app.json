@@ -4,13 +4,18 @@
   "package_user": "Kavita",
   "display_name": "Kavita",
   "maintainer": "Kavita",
-  "description": "漫画和电子书阅读服务器",
-  "categories": ["影音娱乐"],
+  "description": "漫画和电子书阅读服务器，支持 CBZ/CBR、EPUB、PDF 等格式，提供书库管理与多用户阅读。原生运行，无需 Docker。",
+  "categories": [
+    "影音娱乐"
+  ],
   "port": 5000,
   "executable": "Kavita",
   "version_parts": 4,
   "assets": {
     "x86": "kavita-linux-x64.tar.gz",
     "arm": "kavita-linux-arm64.tar.gz"
-  }
+  },
+  "distributor": "Jadeiin",
+  "distributor_url": "https://github.com/Jadeiin/FnDepot",
+  "os_min_version": "1.1.3100"
 }

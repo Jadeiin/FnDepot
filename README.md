@@ -27,13 +27,14 @@ python3 scripts/fpk.py list
 # 打包未签名社区 FPK（默认构建所有声明架构，可用 --tag / --arch 指定）
 python3 scripts/fpk.py build stump
 
-# 本地签名打包，用于提交飞牛开发者中心（自动下载并校验 fnpack 1.3.4）
+# 本地签名打包，用于提交飞牛开发者中心（自动下载并校验 fnpack 1.3.4；支持 Linux x86_64、Linux aarch64、macOS arm64）
 python3 scripts/fpk.py build beszel-agent \
   --key /path/to/developer.key --cert /path/to/developer.crt
 ```
 
-- **私钥只留在开发机**：不要将开发者私钥上传到 GitHub Secrets 或仓库。仅在本地使用 `--key` 和 `--cert` 签名、经真机测试后再到[飞牛开发者中心](https://developer.fnnas.com/console/)提审上架。 [官方签名流程](https://developer.fnnas.com/docs/quick-started/app-signing/) · [官方上架流程](https://developer.fnnas.com/docs/quick-started/publish-application/)
+- **私钥只留在开发机**：不要将开发者私钥上传到 GitHub Secrets 或仓库。仅在本地使用 `--key` 和 `--cert` 签名、经真机测试后再到[飞牛开发者中心](https://developer.fnnas.com/console/)提审上架。 [官方签名流程](https://developer.fnnas.com/docs/quick-started/app-signing/) · [官方上架流程](https://developer.fnnas.com/docs/quick-started/publish-application/) · [上架准备与审核说明](docs/developer-center.md)
 - 其他系统或离线环境可通过 `--fnpack` 和 `--asset-dir` 指定本地文件，构建仍校验所有资产的大小与 SHA-256。
+- 各应用的 `icon-512.png` 用于开发者中心商店图标；包内使用 `icon-64.png` 与 `icon-256.png`，均为透明圆角矩形风格。
 
 ## 自动跟版（GitHub Actions）
 
@@ -45,7 +46,7 @@ python3 scripts/fpk.py build beszel-agent \
 ## 添加应用
 
 1. 在 `apps/<名称>/` 新建 `app.json`，填写上游仓库、`package_id`、应用信息、可执行文件名和各架构资产文件名（支持 `{tag}` / `{version}`）。Web 应用填写 `port`，四段版本填 `"version_parts": 4`，附带运行库时填 `runtime_assets`，`categories` 填一到两个 FnDepot V2 固定分类。参考 [slskd](apps/slskd/app.json) 与 [Stump](apps/stump/app.json)。
-2. 放入 `service.sh`、`icon-64.png`、`icon-256.png`，按需添加 `README.md`、`LICENSE`、`wizard/` 或 `cmd/`。共享生命周期脚本见 [packaging/main](packaging/main)，日志写入 `TRIM_PKGVAR/service.log`。
+2. 放入 `service.sh`、`icon-64.png`、`icon-256.png`、`icon-512.png`，按需添加 `README.md`、`LICENSE`、`wizard/` 或 `cmd/`。共享生命周期脚本见 [packaging/main](packaging/main)，日志写入 `TRIM_PKGVAR/service.log`。
 3. 卸载默认保留 `TRIM_PKGVAR` 数据，选择「删除应用数据」时由 [uninstall_callback](packaging/uninstall_callback) 清理。
 
 ## 来源

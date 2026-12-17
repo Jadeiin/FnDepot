@@ -3,8 +3,10 @@
   "package_id": "stump",
   "display_name": "Stump",
   "maintainer": "Stump",
-  "description": "支持 OPDS 的漫画和电子书阅读服务器",
-  "categories": ["影音娱乐"],
+  "description": "支持 OPDS 的漫画和电子书阅读服务器，内置 Web 前端与 PDF 渲染。原生运行，无需 Docker。",
+  "categories": [
+    "影音娱乐"
+  ],
   "port": 10801,
   "executable": "stump_server",
   "assets": {
@@ -24,5 +26,8 @@
       "size": 3543072,
       "sha256": "1518d09bbf09a1bef27a6f93656d95b55bd22bcaecda597679e05f4e82c5fbfa"
     }
-  }
+  },
+  "distributor": "Jadeiin",
+  "distributor_url": "https://github.com/Jadeiin/FnDepot",
+  "os_min_version": "1.1.3100"
 }

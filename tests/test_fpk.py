@@ -33,6 +33,11 @@ def release_for(app_name, tag):
 
 
 class UpstreamTests(unittest.TestCase):
+    def test_bundled_fnpack_supports_linux_arm64(self):
+        self.assertEqual(fpk.FNPACK_DOWNLOADS[("Linux", "aarch64")], (
+            "linux-arm", "443a8020576e415f753f1e9ef672ab168b00c9de8530f50d25fd8707797190ce",
+        ))
+
     def test_load_apps_rejects_invalid_v2_categories(self):
         config = json.loads((fpk.ROOT / "apps/beszel-agent/app.json").read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as temporary:
@@ -210,6 +215,9 @@ class PackageTests(unittest.TestCase):
             with tarfile.open(package, "r:gz") as archive:
                 manifest = archive.extractfile("manifest").read().decode()
                 self.assertIn("checkport=false\n", manifest)
+                self.assertIn("distributor=Jadeiin\n", manifest)
+                self.assertIn("os_min_version=1.1.3100\n", manifest)
+                self.assertIn("changelog=同步上游 v0.21.2\n", manifest)
                 for field in ("desktop_uidir", "desktop_applaunchname", "service_port"):
                     self.assertNotIn(f"{field}=", manifest)
                 self.assertEqual(json.load(archive.extractfile("wizard/install")),

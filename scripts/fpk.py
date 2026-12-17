@@ -28,6 +28,9 @@ FNPACK_DOWNLOADS = {
     ("Linux", "x86_64"): (
         "linux-amd64", "f1c8579c161b4dea79cbe193343a32a52b238a77312c73ade7672880408a0269",
     ),
+    ("Linux", "aarch64"): (
+        "linux-arm", "443a8020576e415f753f1e9ef672ab168b00c9de8530f50d25fd8707797190ce",
+    ),
     ("Darwin", "arm64"): (
         "darwin-arm64", "7ebe7f98fd4ace4be29991a4c5c7637de265740d6f19db2177d351e5ed307e6f",
     ),
@@ -65,6 +68,9 @@ class App:
     package_user: str = ""
     revisions: dict[str, int] = field(default_factory=dict)
     runtime_assets: dict[str, dict] = field(default_factory=dict)
+    distributor: str = ""
+    distributor_url: str = ""
+    os_min_version: str = ""
 
 
 def load_apps(directory):
@@ -296,7 +302,9 @@ def create_package(plan, arch, directory, upstream_archive, runtime_archive=None
     shutil.copyfile(template / "service.sh", app_dir / "service.sh")
 
     revision = plan.get("revision", 0)
-    changelog = f"Upstream {plan['tag']}-{revision}" if revision else f"Upstream {plan['tag']}"
+    changelog = f"同步上游 {plan['tag']}"
+    if revision:
+        changelog += f"，打包修订 {revision}"
     manifest = {
         "appname": app.package_id,
         "version": plan["version"],
@@ -306,11 +314,15 @@ def create_package(plan, arch, directory, upstream_archive, runtime_archive=None
         "source": "thirdparty",
         "maintainer": app.maintainer,
         "maintainer_url": f"https://github.com/{app.repo}",
+        "distributor": app.distributor,
+        "distributor_url": app.distributor_url,
+        "os_min_version": app.os_min_version,
         "ctl_stop": "true",
         "checkport": "false" if app.port is None else "true",
         "disable_authorization_path": "false",
         "changelog": changelog,
     }
+    manifest = {key: value for key, value in manifest.items() if value != ""}
     provenance = [f"{plan['source_url']}\n"]
     provenance.extend(f"{asset['url']}\nSHA-256: {asset['sha256']}\n" for asset in bundled_assets)
     (app_dir / "UPSTREAM.txt").write_text("".join(provenance), encoding="utf-8")
