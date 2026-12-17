@@ -177,6 +177,22 @@
       "is_docker": false,
       "service_port": "8080",
       "releases": {
+        "1.4.0": {
+          "updated_at": "2026-12-17T12:13:01Z",
+          "changelog": "Upstream v1.4.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/pt-tools-v1.4.0/pt-tools_1.4.0_x86.fpk",
+              "sha256": "6b42be4e657aee71170db63b8f23f4236c37c3b4aef12420a61c710fb9fbbed3",
+              "size": 22504542
+            },
+            "arm": {
+              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/pt-tools-v1.4.0/pt-tools_1.4.0_arm.fpk",
+              "sha256": "393819df250b93f623fde43c7f59e3cafb8a3999f6befa5f920d124def7330d9",
+              "size": 18965524
+            }
+          }
+        },
         "1.1.2": {
           "updated_at": "2026-11-29T05:30:26Z",
           "changelog": "Upstream v1.1.2",
@@ -293,6 +309,22 @@
       "is_docker": false,
       "service_port": "10801",
       "releases": {
+        "0.1.1601": {
+          "updated_at": "2026-12-17T12:13:14Z",
+          "changelog": "Upstream v0.1.16 · FPK r1",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/stump-v0.1.16-r1/stump_0.1.16-r1_x86.fpk",
+              "sha256": "bcef42bfb0df813f4c8de2186a7d65380a6fc6b34a05c2f06376727fa006a9b3",
+              "size": 46588424
+            },
+            "arm": {
+              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/stump-v0.1.16-r1/stump_0.1.16-r1_arm.fpk",
+              "sha256": "3823bb25368868f13ce18d464cad7b52ecc841ca934d39c049a10111a3dd5ba4",
+              "size": 46005472
+            }
+          }
+        },
         "0.1.1401": {
           "updated_at": "2026-11-24T08:00:09Z",
           "changelog": "Upstream v0.1.14 · FPK r1",
