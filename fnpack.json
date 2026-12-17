@@ -29,35 +29,19 @@
       "is_docker": false,
       "service_port": "",
       "releases": {
-        "0.21.201": {
-          "updated_at": "2026-11-24T07:59:52Z",
-          "changelog": "Upstream v0.21.2 · FPK r1",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/beszel-agent-v0.21.2-r1/beszel-agent_0.21.2-r1_x86.fpk",
-              "sha256": "2637c1a3f5053ce051418e3a232e689f419360e90ef1f51d1fd9aec05f88492a",
-              "size": 4490914
-            },
-            "arm": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/beszel-agent-v0.21.2-r1/beszel-agent_0.21.2-r1_arm.fpk",
-              "sha256": "827e55a478c374b03993f7bb6b1b815a6bc8939b9be9a7c9bb2fd7574593c403",
-              "size": 4034189
-            }
-          }
-        },
         "0.21.2": {
-          "updated_at": "2026-11-23T16:47:34Z",
+          "updated_at": "2026-12-17T13:34:14Z",
           "changelog": "Upstream v0.21.2",
           "packages": {
             "x86": {
               "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/beszel-agent-v0.21.2/beszel-agent_0.21.2_x86.fpk",
-              "sha256": "69c6b9017994c8298429ac770a04b11576bfdf77e308ef5155c4281bc36bff12",
-              "size": 4489939
+              "sha256": "191c2eb4becc61743880b28278bb5b5f2e2fa0426f1719af7987838ebd0062df",
+              "size": 4490883
             },
             "arm": {
               "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/beszel-agent-v0.21.2/beszel-agent_0.21.2_arm.fpk",
-              "sha256": "da8c2fa6ea57afb3e06df4aea98679021eb636de01309468877c2f070cdbb4fe",
-              "size": 4033538
+              "sha256": "ed46502a8e910c500f6cad3256b74d7b5f54396c77ad7647f238f77f5286688b",
+              "size": 4034216
             }
           }
         }
@@ -87,67 +71,19 @@
       "is_docker": false,
       "service_port": "5000",
       "releases": {
-        "0.9.100403": {
-          "updated_at": "2026-11-24T08:00:46Z",
-          "changelog": "Upstream v0.9.1.4 · FPK r3",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/kavita-v0.9.1.4-r3/Kavita_0.9.1.4-r3_x86.fpk",
-              "sha256": "ac0e90f8c2b18b7646b6dc71ebe65c657d2736904ba7ee426c68379a7e040ae8",
-              "size": 117102624
-            },
-            "arm": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/kavita-v0.9.1.4-r3/Kavita_0.9.1.4-r3_arm.fpk",
-              "sha256": "ad9ed5bfab30bdfb5be740e4064dbcb74bb35416dfa344d8d0fb7081cf54abdb",
-              "size": 114784696
-            }
-          }
-        },
-        "0.9.100402": {
-          "updated_at": "2026-11-23T15:00:08Z",
-          "changelog": "Upstream v0.9.1.4 · FPK r2",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/kavita-v0.9.1.4-r2/Kavita_0.9.1.4-r2_x86.fpk",
-              "sha256": "ddaf704108dec2afa64e49f537c69df9dd4a00388957da698b15e9ca85b45a9d",
-              "size": 117084127
-            },
-            "arm": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/kavita-v0.9.1.4-r2/Kavita_0.9.1.4-r2_arm.fpk",
-              "sha256": "79ba8cbb02503376fb7b6f760e72c2ff9aa78087c569eec6af3c15de3030029b",
-              "size": 114766554
-            }
-          }
-        },
-        "0.9.100401": {
-          "updated_at": "2026-11-23T13:48:11Z",
-          "changelog": "Upstream v0.9.1.4 · FPK r1",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/kavita-v0.9.1.4-r1/Kavita_0.9.1.4-r1_x86.fpk",
-              "sha256": "dfd2e21dcbea9674653ddce433de40b7fee70741195ab61be8f28426e90b55c4",
-              "size": 117083839
-            },
-            "arm": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/kavita-v0.9.1.4-r1/Kavita_0.9.1.4-r1_arm.fpk",
-              "sha256": "ab1ac8a9861248380f7e1dd7b2bc3b0f2806b6e842dfbe61886fbb1f7a2dfb6a",
-              "size": 114764012
-            }
-          }
-        },
         "0.9.1004": {
-          "updated_at": "2026-11-23T12:27:11Z",
+          "updated_at": "2026-12-17T13:34:51Z",
           "changelog": "Upstream v0.9.1.4",
           "packages": {
             "x86": {
               "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/kavita-v0.9.1.4/Kavita_0.9.1.4_x86.fpk",
-              "sha256": "24bed06f011f6ebbee1c5d5656cce922374e44ac948eb3d12905f3c908bd32aa",
-              "size": 117083934
+              "sha256": "cc835aa115f52a2991070f52db467291093a62082ef06a73067772cf206f576f",
+              "size": 117101931
             },
             "arm": {
               "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/kavita-v0.9.1.4/Kavita_0.9.1.4_arm.fpk",
-              "sha256": "01ca1fcaea411149ed0a72b93030777534e9a86ca7157636f84ff02ac038be2a",
-              "size": 114766855
+              "sha256": "34d0641cfb6374d8ddad82c4371d6534b6fa69ccf90c084b950401a0bb09fd43",
+              "size": 114783996
             }
           }
         }
@@ -235,51 +171,19 @@
       "is_docker": false,
       "service_port": "5030",
       "releases": {
-        "0.26.202": {
-          "updated_at": "2026-11-24T08:00:32Z",
-          "changelog": "Upstream v0.26.2 · FPK r2",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/slskd-v0.26.2-r2/slskd_0.26.2-r2_x86.fpk",
-              "sha256": "fdf385d41edfca81185800aeb27a31bfc3644c4753934a0230c08009a0f02f7f",
-              "size": 54705383
-            },
-            "arm": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/slskd-v0.26.2-r2/slskd_0.26.2-r2_arm.fpk",
-              "sha256": "c4d86fd6abfa45135af2fc922334836583b3ff88c01573b2b490e106f4142d3d",
-              "size": 52497492
-            }
-          }
-        },
-        "0.26.201": {
-          "updated_at": "2026-11-23T15:00:00Z",
-          "changelog": "Upstream v0.26.2 · FPK r1",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/slskd-v0.26.2-r1/slskd_0.26.2-r1_x86.fpk",
-              "sha256": "3cf128f00fdd9d17ba4852136900ccc8199fdc0fcd9a9b9a17450a495bf6d551",
-              "size": 54703910
-            },
-            "arm": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/slskd-v0.26.2-r1/slskd_0.26.2-r1_arm.fpk",
-              "sha256": "cf64b061fdade4f72735f34323192fb948431c3bd3b97f5ccec9781fc692d632",
-              "size": 52495476
-            }
-          }
-        },
         "0.26.2": {
-          "updated_at": "2026-11-23T12:26:50Z",
+          "updated_at": "2026-12-17T13:34:26Z",
           "changelog": "Upstream v0.26.2",
           "packages": {
             "x86": {
               "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/slskd-v0.26.2/slskd_0.26.2_x86.fpk",
-              "sha256": "c2905c2a7c75d6557e35492611297298abe1bbcb7a89aa436d27ab17f0144b93",
-              "size": 54705713
+              "sha256": "c734e0bbdf9b622271fc2499c1e37be7b47d9d01f59a32207ae62250dc6a52ab",
+              "size": 54706403
             },
             "arm": {
               "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/slskd-v0.26.2/slskd_0.26.2_arm.fpk",
-              "sha256": "818f9eb5a5021e9f078949af33193cdffc3767d8f56ec4963622f6ec10e3e4b6",
-              "size": 52500042
+              "sha256": "9fd1c3ea2a213c6da330f5d63e6ecefc305c877764889776c3f2826c9b9debba",
+              "size": 52500058
             }
           }
         }
@@ -309,35 +213,19 @@
       "is_docker": false,
       "service_port": "10801",
       "releases": {
-        "0.1.1601": {
-          "updated_at": "2026-12-17T12:13:14Z",
-          "changelog": "Upstream v0.1.16 · FPK r1",
+        "0.1.16": {
+          "updated_at": "2026-12-17T13:34:30Z",
+          "changelog": "Upstream v0.1.16",
           "packages": {
             "x86": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/stump-v0.1.16-r1/stump_0.1.16-r1_x86.fpk",
-              "sha256": "bcef42bfb0df813f4c8de2186a7d65380a6fc6b34a05c2f06376727fa006a9b3",
-              "size": 46588424
+              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/stump-v0.1.16/stump_0.1.16_x86.fpk",
+              "sha256": "284047fb2898e9ce39daa8c7bd3c4c572065a67a0fde4e3d5a754ce3ce6e212b",
+              "size": 46587651
             },
             "arm": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/stump-v0.1.16-r1/stump_0.1.16-r1_arm.fpk",
-              "sha256": "3823bb25368868f13ce18d464cad7b52ecc841ca934d39c049a10111a3dd5ba4",
-              "size": 46005472
-            }
-          }
-        },
-        "0.1.1401": {
-          "updated_at": "2026-11-24T08:00:09Z",
-          "changelog": "Upstream v0.1.14 · FPK r1",
-          "packages": {
-            "x86": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/stump-v0.1.14-r1/stump_0.1.14-r1_x86.fpk",
-              "sha256": "d627ffd4fac2d9654df14f632ad531b19b2c864b3a5b3c00f65deb2aa32db35f",
-              "size": 46043421
-            },
-            "arm": {
-              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/stump-v0.1.14-r1/stump_0.1.14-r1_arm.fpk",
-              "sha256": "c9cd23833f11dd8a4a2bf2c8de07e15c5774bf66fe7f786a3d0d5d5e4440c38f",
-              "size": 45481570
+              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/stump-v0.1.16/stump_0.1.16_arm.fpk",
+              "sha256": "49c942d31f9b1ae4e60364308b8850d52a25997aa1b9efbae9b5a4c8b006d9a4",
+              "size": 46000960
             }
           }
         },
