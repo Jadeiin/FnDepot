@@ -69,6 +69,7 @@ python3 scripts/fpk.py build beszel-agent \
   - pt-tools：安装密码向导、登录页、仪表盘/站点与任务页面。
   - slskd：登录页、搜索与下载列表、设置页。
   - Stump：首次设置、书库首页、阅读页。
+- 已准备的商店截图：每个应用 3 张桌面 1920×1080 PNG，均为上游真实界面图（本地素材在 `~/.hermes/fndepot/store-screenshots/<应用>/`，来源与裁剪说明见 [screenshots/README.md](screenshots/README.md)）。
 
 ## 5. 审核说明草稿
 
