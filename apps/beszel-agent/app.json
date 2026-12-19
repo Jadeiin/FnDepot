@@ -5,6 +5,9 @@
   "maintainer": "henrygd",
   "description": "连接 Beszel Hub 的 NAS 监控代理，原生运行，可上报 CPU、内存、磁盘、网络和 Docker 指标。",
   "executable": "beszel-agent",
+  "revisions": {
+    "0.21.2": 1
+  },
   "assets": {
     "x86": "beszel-agent_linux_amd64.tar.gz",
     "arm": "beszel-agent_linux_arm64.tar.gz"

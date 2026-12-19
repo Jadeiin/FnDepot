@@ -31,4 +31,7 @@ credentials=$(mktemp "$TRIM_PKGETC/credentials.XXXXXX")
 trap 'rm -f "$credentials"' EXIT
 printf '%s\n' "$slskd_web_user" "$slskd_web_password" \
     "$slskd_soulseek_user" "$slskd_soulseek_password" > "$credentials"
+if [ -n "${TRIM_UID:-}" ] && [ -n "${TRIM_GID:-}" ]; then
+    chown "${TRIM_UID}:${TRIM_GID}" "$TRIM_PKGETC" "$credentials" 2>/dev/null || true
+fi
 mv -f "$credentials" "$TRIM_PKGETC/credentials"

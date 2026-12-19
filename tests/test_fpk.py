@@ -100,8 +100,11 @@ class UpstreamTests(unittest.TestCase):
 
     def test_slskd_and_pt_tools_resolve_clean_versions(self):
         slskd = fpk.resolve("slskd", release_for("slskd", "0.26.2"))
-        self.assertEqual((slskd["version"], slskd["release_tag"]), ("0.26.2", "slskd-v0.26.2"))
+        self.assertEqual((slskd["version"], slskd["release_tag"]), ("0.26.2-1", "slskd-v0.26.2-1"))
         self.assertEqual(slskd["assets"]["x86"]["name"], "slskd-0.26.2-linux-x64.zip")
+
+        slskd_next = fpk.resolve("slskd", release_for("slskd", "0.26.3"))
+        self.assertEqual((slskd_next["version"], slskd_next["release_tag"]), ("0.26.3", "slskd-v0.26.3"))
 
         pt = fpk.resolve("pt-tools", release_for("pt-tools", "v1.4.0"))
         self.assertEqual((pt["version"], pt["release_tag"]), ("1.4.0", "pt-tools-v1.4.0"))
@@ -178,7 +181,7 @@ class PackageTests(unittest.TestCase):
             )
             with patch.object(fpk, "release_metadata", return_value=release), redirect_stdout(io.StringIO()):
                 fpk.build(args)
-            self.assertTrue((args.out / "beszel-agent_0.21.2_x86.fpk").is_file())
+            self.assertTrue((args.out / "beszel-agent_0.21.2-1_x86.fpk").is_file())
             self.assertTrue((args.out / "SHA256SUMS").is_file())
 
     def test_slskd_payload_is_accessible_to_the_package_user(self):
@@ -217,11 +220,14 @@ class PackageTests(unittest.TestCase):
                 self.assertIn("checkport=false\n", manifest)
                 self.assertIn("distributor=Jadeiin\n", manifest)
                 self.assertIn("os_min_version=1.1.3100\n", manifest)
-                self.assertIn("changelog=同步上游 v0.21.2\n", manifest)
+                self.assertIn("changelog=同步上游 v0.21.2，打包修订 1\n", manifest)
                 for field in ("desktop_uidir", "desktop_applaunchname", "service_port"):
                     self.assertNotIn(f"{field}=", manifest)
-                self.assertEqual(json.load(archive.extractfile("wizard/install")),
-                                 json.load(archive.extractfile("wizard/config")))
+                install_wizard = json.load(archive.extractfile("wizard/install"))
+                self.assertEqual(install_wizard, json.load(archive.extractfile("wizard/config")))
+                ssh_net = next(item for item in install_wizard[0]["items"] if item["field"] == "beszel_ssh_network")
+                self.assertEqual(ssh_net["initValue"], "ipv4")
+                self.assertEqual([option["value"] for option in ssh_net["options"]], ["ipv4", "dual"])
                 uninstall = json.load(archive.extractfile("wizard/uninstall"))[0]["items"][0]
                 self.assertEqual(uninstall["field"], "wizard_data_action")
                 self.assertEqual(uninstall["initValue"], "keep")
@@ -310,6 +316,141 @@ class PackageTests(unittest.TestCase):
             launch = (runtime / "started").read_text().splitlines()
             self.assertEqual(launch[launch.index("--chdir") + 1], str(runtime / "kavita-runtime"))
             self.assertEqual((runtime / "kavita-runtime" / "config").resolve(), data / "config")
+
+    def test_kavita_v092_fresh_install_initializes_ipv4_config_and_skips_template_symlink(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            target = root / "target"
+            payload = target / "payload"
+            data, runtime = root / "data", root / "tmp"
+            for directory in (payload, data, runtime):
+                directory.mkdir(parents=True)
+            (payload / "Kavita").touch(mode=0o755)
+            (payload / "kepubify").touch(mode=0o755)
+            (payload / "appsettings-init.json").write_text(json.dumps({
+                "TokenKey": "super secret unguessable key",
+                "Port": 5000,
+                "IpAddresses": "",
+                "KepubifyPath": "",
+            }, indent=2) + "\n", encoding="utf-8")
+            shutil.copyfile(fpk.ROOT / "apps/kavita/service.sh", target / "service.sh")
+            harness = root / "start.sh"
+            harness.write_text(
+                '#!/bin/sh\n'
+                'set -eu\n'
+                'payload="$TRIM_APPDEST/payload"\n'
+                'binary="$payload/Kavita"\n'
+                '. "$TRIM_APPDEST/service.sh"\n'
+                'fail() { printf "%s\\n" "$1" >&2; exit 1; }\n'
+                'launch() { printf "%s\\n" "$PWD" "${DOTNET_RUNNING_IN_CONTAINER:-}" '
+                '"${LSIO_FIRST_PARTY:-}" "${DOTNET_EnableDiagnostics:-}" > "$TRIM_PKGTMP/launch"; }\n'
+                'start_service\n'
+            )
+
+            env = {
+                **os.environ,
+                "TRIM_APPDEST": str(target),
+                "TRIM_PKGVAR": str(data),
+                "TRIM_PKGTMP": str(runtime),
+                "DOTNET_RUNNING_IN_CONTAINER": "true",
+                "LSIO_FIRST_PARTY": "true",
+            }
+            result = subprocess.run(["/bin/sh", harness], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+            cfg_file = data / "config" / "appsettings.json"
+            self.assertTrue(cfg_file.is_file() and not cfg_file.is_symlink())
+            cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
+            self.assertEqual(cfg["IpAddresses"], "0.0.0.0")
+            self.assertEqual(cfg["Port"], 5000)
+
+            rt = runtime / "kavita-runtime"
+            self.assertFalse((rt / "appsettings-init.json").exists())
+            self.assertTrue((rt / "kepubify").is_symlink())
+            self.assertEqual((rt / "config").resolve(), data / "config")
+            self.assertEqual((runtime / "launch").read_text().splitlines(), [str(rt), "", "", "0"])
+
+            # Existing custom IpAddresses must be preserved, while default dual-stack is normalized.
+            cfg_file.write_text('{"Port": 5000, "IpAddresses": "127.0.0.1"}\n', encoding="utf-8")
+            result = subprocess.run(["/bin/sh", harness], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(cfg_file.read_text(encoding="utf-8"))["IpAddresses"], "127.0.0.1")
+
+            cfg_file.write_text('{"Port": 5000, "IpAddresses": "0.0.0.0,::"}\n', encoding="utf-8")
+            result = subprocess.run(["/bin/sh", harness], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(cfg_file.read_text(encoding="utf-8"))["IpAddresses"], "0.0.0.0")
+
+
+class BeszelAgentTests(unittest.TestCase):
+    def run_service(self, **fields):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        target = root / "target"
+        (target / "payload").mkdir(parents=True)
+        (target / "payload/beszel-agent").touch(mode=0o755)
+        data, tmp = root / "data", root / "tmp"
+        data.mkdir()
+        tmp.mkdir()
+        shutil.copyfile(fpk.ROOT / "apps/beszel-agent/service.sh", target / "service.sh")
+        harness = root / "start.sh"
+        harness.write_text(
+            '#!/bin/sh\n'
+            'set -eu\n'
+            'payload="$TRIM_APPDEST/payload"\n'
+            'binary="$payload/beszel-agent"\n'
+            '. "$TRIM_APPDEST/service.sh"\n'
+            'fail() { printf "%s\\n" "$1" >&2; exit 1; }\n'
+            'launch() {\n'
+            '    printf "DISABLE_SSH=%s\\nLISTEN=%s\\nNETWORK=%s\\nDATA_DIR=%s\\n" \\\n'
+            '        "${BESZEL_AGENT_DISABLE_SSH:-}" "${BESZEL_AGENT_LISTEN:-}" \\\n'
+            '        "${BESZEL_AGENT_NETWORK:-}" "${BESZEL_AGENT_DATA_DIR:-}" > "$TRIM_PKGTMP/launch"\n'
+            '}\n'
+            'start_service\n'
+        )
+        env = {
+            **os.environ,
+            "TRIM_APPDEST": str(target),
+            "TRIM_PKGVAR": str(data),
+            "TRIM_PKGTMP": str(tmp),
+            "beszel_public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAItest",
+            **fields,
+        }
+        result = subprocess.run(["/bin/sh", harness], env=env, capture_output=True, text=True)
+        launched = {}
+        if (tmp / "launch").is_file():
+            launched = dict(line.split("=", 1) for line in (tmp / "launch").read_text().splitlines())
+        return result, launched
+
+    def test_websocket_only_disables_ssh_and_clears_listener_vars(self):
+        result, launched = self.run_service(
+            beszel_hub_url="https://hub.example.com",
+            beszel_token="tok-123",
+            BESZEL_AGENT_LISTEN="45876",
+            BESZEL_AGENT_NETWORK="tcp",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(launched["DISABLE_SSH"], "true")
+        self.assertEqual(launched["LISTEN"], "")
+        self.assertEqual(launched["NETWORK"], "")
+
+    def test_ssh_defaults_to_ipv4_only_and_supports_explicit_ipv6_opt_in(self):
+        result, launched = self.run_service(beszel_listen_port="45876")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(launched["DISABLE_SSH"], "false")
+        self.assertEqual(launched["LISTEN"], "0.0.0.0:45876")
+        self.assertEqual(launched["NETWORK"], "tcp4")
+
+        result, launched = self.run_service(beszel_listen_port="45876", beszel_ssh_network="dual")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(launched["DISABLE_SSH"], "false")
+        self.assertEqual(launched["LISTEN"], ":45876")
+        self.assertEqual(launched["NETWORK"], "tcp")
+
+        result, _ = self.run_service(beszel_listen_port="45876", beszel_ssh_network="bogus")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("SSH 监听协议选项无效", result.stderr)
 
 
 class PtToolsTests(unittest.TestCase):
@@ -414,6 +555,53 @@ class SlskdTests(unittest.TestCase):
             result = subprocess.run(["/bin/sh", callback], env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(credentials.read_text().splitlines(), list(fields.values()))
+
+    def test_service_configures_writable_dotnet_bundle_and_ipv4_http_only(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            target = root / "target"
+            (target / "payload").mkdir(parents=True)
+            (target / "payload/slskd").touch(mode=0o755)
+            data, etc, tmp = root / "data", root / "etc", root / "tmp"
+            for directory in (data, etc, tmp):
+                directory.mkdir()
+            (etc / "credentials").write_text("web-user\nweb-pass\nslsk-user\nslsk-pass\n")
+            shutil.copyfile(fpk.ROOT / "apps/slskd/service.sh", target / "service.sh")
+            harness = root / "start.sh"
+            harness.write_text(
+                '#!/bin/sh\n'
+                'set -eu\n'
+                'payload="$TRIM_APPDEST/payload"\n'
+                'binary="$payload/slskd"\n'
+                '. "$TRIM_APPDEST/service.sh"\n'
+                'fail() { printf "%s\\n" "$1" >&2; exit 1; }\n'
+                'launch() {\n'
+                '    printf "%s\\n" "$DOTNET_BUNDLE_EXTRACT_BASE_DIR" "$HOME" "$TMPDIR" '
+                '"$DOTNET_EnableDiagnostics" "$SLSKD_USERNAME" "$SLSKD_SLSK_USERNAME" "$@" > "$TRIM_PKGTMP/launch"\n'
+                '}\n'
+                'start_service\n'
+            )
+            env = {
+                **os.environ,
+                "TRIM_APPDEST": str(target),
+                "TRIM_PKGVAR": str(data),
+                "TRIM_PKGETC": str(etc),
+                "TRIM_PKGTMP": str(tmp),
+                "TRIM_SERVICE_PORT": "5030",
+            }
+            result = subprocess.run(["/bin/sh", harness], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            bundle_dir = data / ".dotnet-bundle"
+            self.assertTrue(bundle_dir.is_dir())
+            self.assertEqual(bundle_dir.stat().st_mode & 0o777, 0o700)
+            self.assertEqual((tmp / "launch").read_text().splitlines(), [
+                str(bundle_dir), str(data / "home"), str(data / "tmp"), "0",
+                "web-user", "slsk-user",
+                "--app-dir", str(data),
+                "--http-port", "5030",
+                "--http-ip-address", "0.0.0.0",
+                "--no-https",
+            ])
 
 
 class UninstallTests(unittest.TestCase):

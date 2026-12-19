@@ -5,6 +5,7 @@ start_service() {
     hub_url=${beszel_hub_url:-}
     token=${beszel_token:-}
     listen_port=${beszel_listen_port:-}
+    ssh_network=${beszel_ssh_network:-ipv4}
 
     case "$public_key" in
         *[![:space:]]*) ;;
@@ -33,9 +34,21 @@ start_service() {
         if [ "$listen_port" -lt 1 ] || [ "$listen_port" -gt 65535 ]; then
             fail 'SSH 监听端口必须为 1 到 65535 之间的整数。'
         fi
-        export BESZEL_AGENT_DISABLE_SSH=false BESZEL_AGENT_LISTEN="$listen_port" BESZEL_AGENT_NETWORK=tcp
+        export BESZEL_AGENT_DISABLE_SSH=false
+        case "$ssh_network" in
+            dual)
+                export BESZEL_AGENT_LISTEN=":$listen_port" BESZEL_AGENT_NETWORK=tcp
+                ;;
+            ipv4|'')
+                export BESZEL_AGENT_LISTEN="0.0.0.0:$listen_port" BESZEL_AGENT_NETWORK=tcp4
+                ;;
+            *)
+                fail 'SSH 监听协议选项无效。'
+                ;;
+        esac
     else
         export BESZEL_AGENT_DISABLE_SSH=true
+        unset BESZEL_AGENT_LISTEN BESZEL_AGENT_NETWORK LISTEN PORT NETWORK
     fi
 
     export BESZEL_AGENT_KEY="$public_key" BESZEL_AGENT_DATA_DIR="$TRIM_PKGVAR"

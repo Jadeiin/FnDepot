@@ -25,8 +25,19 @@
         "type": "text",
         "field": "beszel_listen_port",
         "label": "SSH 监听端口",
-        "helpText": "留空时只使用 WebSocket。填写 45876 或其他可用端口即可允许 Hub 经 SSH 直连。",
+        "helpText": "留空时禁用 SSH 监听，仅使用 WebSocket 主动连接 Hub。填写端口（例如 45876）后允许 Hub 经 SSH 直连，默认仅监听 IPv4。",
         "rules": [{ "pattern": "^[0-9]{1,5}$", "message": "请输入数字端口" }]
+      },
+      {
+        "type": "radio",
+        "field": "beszel_ssh_network",
+        "label": "SSH 监听协议",
+        "initValue": "ipv4",
+        "options": [
+          { "label": "仅 IPv4（默认，推荐）", "value": "ipv4" },
+          { "label": "IPv4 和 IPv6（允许公网 IPv6 直连，有暴露风险）", "value": "dual" }
+        ],
+        "helpText": "仅在填写 SSH 监听端口时生效。默认关闭 IPv6 监听以避免通过公网 IPv6 直接暴露端口；仅在 Hub 必须经 IPv6 直连时开启，并配合防火墙限制访问来源。"
       }
     ]
   }

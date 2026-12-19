@@ -44,10 +44,10 @@ python3 scripts/fpk.py build beszel-agent \
 
 | 应用目录 | 包名 `appname` | 显示名称 | 参考版本 | 端口 | 开发者（maintainer） | 发布者（distributor） |
 | --- | --- | --- | --- | --- | --- | --- |
-| `beszel-agent` | `beszel-agent` | Beszel Agent | `0.21.2` | 无 Web 端口 | henrygd | Jadeiin |
-| `kavita` | `Kavita` | Kavita | `0.9.1004`（上游 `0.9.1.4`） | `5000` | Kavita | Jadeiin |
+| `beszel-agent` | `beszel-agent` | Beszel Agent | `0.21.2-1` | 无 Web 端口 | henrygd | Jadeiin |
+| `kavita` | `Kavita` | Kavita | `0.9.2000-1`（上游 `0.9.2`） | `5000` | Kavita | Jadeiin |
 | `pt-tools` | `pt-tools` | pt-tools | `1.4.0` | `8080` | sunerpy | Jadeiin |
-| `slskd` | `slskd` | slskd | `0.26.2` | `5030` | slskd | Jadeiin |
+| `slskd` | `slskd` | slskd | `0.26.2-1` | `5030` | slskd | Jadeiin |
 | `stump` | `stump` | Stump | `0.1.16` | `10801` | Stump | Jadeiin |
 
 参考版本为 2026-12-17 的构建结果；实际版本由 `python3 scripts/fpk.py resolve <app>` 和构建产物确定。
@@ -78,13 +78,13 @@ python3 scripts/fpk.py build beszel-agent \
 ### Beszel Agent
 
 ```text
-开源 NAS 监控代理（https://github.com/henrygd/beszel）的原生重打包，无 Docker，使用独立包用户运行。安装向导填写 Hub 公钥；可选填 Hub 地址与 Token 走 WebSocket，或填 SSH 监听端口等待 Hub 直连。无 Web 界面与固定服务端口，不监听公网端口。仅主动连接用户配置的 Beszel Hub，数据与日志保存在应用数据目录。验证：安装并填写向导→在 Hub 添加系统→确认设备在线→停止/启动→卸载（保留/删除数据）。
+开源 NAS 监控代理（https://github.com/henrygd/beszel）的原生重打包，无 Docker，独立包用户运行。无 Web 界面。默认仅使用 WebSocket 主动连接 Hub（关闭 SSH 监听）；若填写 SSH 端口，默认仅监听 IPv4（0.0.0.0，关闭 IPv6）；如确需 IPv6 直连，须在安装/配置向导中主动选择「IPv4 和 IPv6」并已明确提示公网暴露风险。验证：安装并填写向导→确认默认无公网 IPv6 监听→在 Hub 添加系统确认上线→启停→卸载。
 ```
 
 ### Kavita
 
 ```text
-开源自托管漫画与电子书阅读服务器（https://github.com/Kareadita/Kavita）的原生重打包，未修改上游业务逻辑，无 Docker，使用独立包用户运行。安装后打开 http://NAS-IP:5000 创建管理员并添加已完成授权的书库目录，支持 CBZ/CBR、EPUB、PDF。服务仅监听 5000 端口，自带账号鉴权；除用户配置的书库外不访问外部服务。数据保存在应用数据目录 config。验证：安装→打开→创建管理员→添加书库→阅读→停止/启动→卸载（保留/删除数据）。
+开源自托管漫画与电子书阅读服务器（https://github.com/Kareadita/Kavita）的原生重打包，无 Docker，独立包用户运行。首次启动已适配 v0.9.2 根目录 appsettings-init.json 模板并写入可写数据目录 config/appsettings.json，同时默认仅监听 IPv4 0.0.0.0:5000（关闭公网 IPv6），自带账号鉴权。验证：全新安装→打开 http://NAS-IP:5000→创建管理员→添加授权书库并阅读→启停→卸载（保留/删除数据）。
 ```
 
 ### pt-tools
@@ -96,7 +96,7 @@ python3 scripts/fpk.py build beszel-agent \
 ### slskd
 
 ```text
-带 Web 界面的开源 Soulseek 客户端（https://github.com/slskd/slskd）的原生重打包，无 Docker，使用独立包用户运行。安装向导填写 Web 登录信息与 Soulseek 账号，凭据保存在应用配置目录且仅应用用户可读。Web 入口为 5030 端口并使用所填账号鉴权；应用会主动连接 Soulseek 网络，并在用户配置的端口接收点对点连接。配置与下载数据保存在应用数据目录。验证：安装并填写向导→登录 Web→搜索并查看下载→停止/启动→卸载（保留/删除数据）。
+带 Web 界面的开源 Soulseek 客户端（https://github.com/slskd/slskd）的原生重打包，无 Docker，独立包用户运行。已在启动环境中为 .NET 单文件程序配置可写的应用数据目录 DOTNET_BUNDLE_EXTRACT_BASE_DIR（TRIM_PKGVAR/.dotnet-bundle）、HOME 与 TMPDIR。Web 仅监听 IPv4 0.0.0.0:5030（关闭内置 HTTPS 与公网 IPv6）并使用向导账号鉴权；Soulseek P2P 默认 IPv4 50300。验证：安装并填写向导→启动并登录 Web→搜索与下载→启停→卸载。
 ```
 
 ### Stump

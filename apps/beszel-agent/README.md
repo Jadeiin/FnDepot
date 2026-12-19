@@ -9,9 +9,9 @@
 
 | 连接方式 | 向导填写方式 |
 | --- | --- |
-| WebSocket | 填写 Hub 公钥、地址和 Token，SSH 监听端口留空。 |
-| SSH | 填写 Hub 公钥和监听端口（例如 `45876`），Hub 地址和 Token 留空。在 Hub 的「添加系统」中填写 NAS 的 IP 和相同端口。 |
-| WebSocket 加 SSH 备用 | 四项都填写。Hub 可以在 WebSocket 断开时尝试经 SSH 直连。 |
+| WebSocket | 填写 Hub 公钥、地址和 Token，SSH 监听端口留空（完全关闭 SSH 端口监听）。 |
+| SSH | 填写 Hub 公钥和监听端口（例如 `45876`），Hub 地址和 Token 留空。默认仅监听 IPv4（`0.0.0.0`），关闭 IPv6；仅在 Hub 必须经 IPv6 直连时才在「SSH 监听协议」中手动开启双栈并注意防火墙限制。 |
+| WebSocket 加 SSH 备用 | 四项都填写。Hub 可以在 WebSocket 断开时尝试经 SSH 直连，SSH 协议默认同样仅监听 IPv4。 |
 
 回到 Hub 保存系统并确认设备上线。使用通用 Token 时，Agent 可以自动注册。 [Beszel 快速入门](https://beszel.dev/zh/guide/getting-started)
 
