@@ -258,6 +258,11 @@ def unpack(archive_path, destination):
             archive.extractall(destination, members)
 
 
+def is_elf(binary):
+    with binary.open("rb") as stream:
+        return stream.read(4) == b"\x7fELF"
+
+
 def check_binary(binary, arch):
     with binary.open("rb") as stream:
         header = stream.read(20)
@@ -280,9 +285,12 @@ def create_package(plan, arch, directory, upstream_archive, runtime_archive=None
 
     with tempfile.TemporaryDirectory(dir=directory.parent) as extracted:
         unpack(upstream_archive, extracted)
-        binaries = [file for file in Path(extracted).rglob(app.executable) if file.is_file()]
+        binaries = [
+            file for file in Path(extracted).rglob(app.executable)
+            if file.is_file() and is_elf(file)
+        ]
         if len(binaries) != 1:
-            raise ValueError(f"Expected exactly one {app.executable} in {upstream_archive.name}")
+            raise ValueError(f"Expected exactly one {app.executable} binary in {upstream_archive.name}")
         check_binary(binaries[0], arch)
         binaries[0].chmod(0o755)
         shutil.move(binaries[0].parent, payload_dir)

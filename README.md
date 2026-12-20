@@ -11,6 +11,7 @@ FnDepot 是飞牛 fnOS 原生 FPK 的打包与维护仓库。每个应用独立�
 | [Kavita](apps/kavita/README.md) | `Kavita` | x86_64、ARM64 | `5000` |
 | [pt-tools](apps/pt-tools/README.md) | `pt-tools` | x86_64、ARM64 | `8080` |
 | [Stump](apps/stump/README.md) | `stump` | x86_64、ARM64 | `10801` |
+| [NUT Web GUI](apps/nut-webgui/README.md) | `nut-webgui` | x86_64、ARM64 | `9000` |
 
 ## 在 Moo 中订阅
 

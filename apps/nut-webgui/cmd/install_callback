@@ -1,0 +1,70 @@
+#!/bin/sh
+set -eu
+
+fail() {
+    printf '%s\n' "$1" >&2
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        printf '%s\n' "$1" >> "$TRIM_TEMP_LOGFILE"
+    fi
+    exit 1
+}
+
+address=${nutwebgui_upsd_address:-}
+port=${nutwebgui_upsd_port:-}
+upsd_user=${nutwebgui_upsd_user:-}
+upsd_password=${nutwebgui_upsd_password:-}
+admin_user=${nutwebgui_admin_user:-}
+admin_password=${nutwebgui_admin_password:-}
+admin_confirm=${nutwebgui_admin_password_confirm:-}
+
+case "$address" in
+    ''|*[[:space:]]*) fail '请填写 NUT 服务器地址，且不能包含空白字符。' ;;
+esac
+case "$port" in
+    ''|*[!0-9]*) fail 'NUT 端口必须是数字。' ;;
+esac
+[ "${#port}" -le 5 ] || fail 'NUT 端口必须在 1 到 65535 之间。'
+if [ "$port" -lt 1 ] || [ "$port" -gt 65535 ]; then
+    fail 'NUT 端口必须在 1 到 65535 之间。'
+fi
+
+case "$upsd_user$upsd_password" in
+    *'
+'*) fail 'NUT 用户名和密码不能包含换行。' ;;
+esac
+if [ -n "$upsd_user" ] && [ -z "$upsd_password" ]; then
+    fail '填写 NUT 用户名时必须同时填写 NUT 密码。'
+fi
+if [ -z "$upsd_user" ] && [ -n "$upsd_password" ]; then
+    fail '填写 NUT 密码时必须同时填写 NUT 用户名。'
+fi
+
+case "$admin_user" in
+    ''|*[!A-Za-z0-9._-]*) fail '管理员用户名只能包含字母、数字、点、下划线和连字符。' ;;
+esac
+case "$admin_password" in
+    ''|*'
+'*|*'"'*|*\\*) fail '请填写管理员密码，且不能包含换行、双引号或反斜杠。' ;;
+    [[:space:]]*|*[[:space:]]) fail '管理员密码首尾不能包含空白字符。' ;;
+esac
+[ "${#admin_password}" -ge 8 ] || fail '管理员密码至少需要 8 个字符。'
+[ "$admin_password" = "$admin_confirm" ] || fail '两次输入的管理员密码不一致。'
+
+umask 077
+mkdir -p "$TRIM_PKGETC"
+credentials=$(mktemp "$TRIM_PKGETC/credentials.XXXXXX")
+users=$(mktemp "$TRIM_PKGETC/users.toml.XXXXXX")
+trap 'rm -f "$credentials" "$users"' EXIT
+printf '%s\n' "$address" "$port" "$upsd_user" "$upsd_password" > "$credentials"
+{
+    printf '["%s"]\n' "$admin_user"
+    printf 'password = "%s"\n' "$admin_password"
+    if [ -n "$upsd_user" ]; then
+        printf 'permissions = ["setvar", "instcmd", "fsd"]\n'
+    fi
+} > "$users"
+if [ -n "${TRIM_UID:-}" ] && [ -n "${TRIM_GID:-}" ]; then
+    chown "${TRIM_UID}:${TRIM_GID}" "$TRIM_PKGETC" "$credentials" "$users" 2>/dev/null || true
+fi
+mv -f "$credentials" "$TRIM_PKGETC/credentials"
+mv -f "$users" "$TRIM_PKGETC/users.toml"

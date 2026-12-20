@@ -1,0 +1,68 @@
+[
+  {
+    "stepTitle": "NUT 服务器连接",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "本应用是 NUT 的 Web 界面，不会启动 NUT 服务。请先确认已有可用的 NUT 服务器：飞牛系统 UPS 服务通常在本机 127.0.0.1:3493，也可以填写局域网内群晖、Unraid、树莓派等 NUT 服务器地址。"
+      },
+      {
+        "type": "text",
+        "field": "nutwebgui_upsd_address",
+        "label": "NUT 服务器地址",
+        "initValue": "127.0.0.1",
+        "helpText": "运行 upsd 的 IP 地址或主机名。",
+        "rules": [{ "required": true, "message": "请输入 NUT 服务器地址" }]
+      },
+      {
+        "type": "text",
+        "field": "nutwebgui_upsd_port",
+        "label": "NUT 服务器端口",
+        "initValue": "3493",
+        "helpText": "NUT upsd 默认监听 3493。",
+        "rules": [{ "pattern": "^[0-9]{1,5}$", "message": "请输入数字端口" }]
+      },
+      {
+        "type": "text",
+        "field": "nutwebgui_upsd_user",
+        "label": "NUT 用户名（可选）",
+        "helpText": "只读监控可留空；填写后可在 Web 界面执行 UPS 命令，需要 NUT 账号具备相应权限。"
+      },
+      {
+        "type": "password",
+        "field": "nutwebgui_upsd_password",
+        "label": "NUT 密码（可选）",
+        "helpText": "与 NUT 用户名同时填写或同时留空。"
+      }
+    ]
+  },
+  {
+    "stepTitle": "Web 管理员账号",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "用于登录 NUT Web GUI。管理员密码至少 8 位；只填写 NUT 连接信息时界面为只读模式。"
+      },
+      {
+        "type": "text",
+        "field": "nutwebgui_admin_user",
+        "label": "管理员用户名",
+        "initValue": "admin",
+        "helpText": "只能包含字母、数字、点、下划线和连字符。",
+        "rules": [{ "required": true, "message": "请输入管理员用户名" }]
+      },
+      {
+        "type": "password",
+        "field": "nutwebgui_admin_password",
+        "label": "管理员密码",
+        "rules": [{ "required": true, "message": "请输入管理员密码" }]
+      },
+      {
+        "type": "password",
+        "field": "nutwebgui_admin_password_confirm",
+        "label": "确认密码",
+        "rules": [{ "required": true, "message": "请再次输入管理员密码" }]
+      }
+    ]
+  }
+]

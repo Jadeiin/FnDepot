@@ -604,6 +604,164 @@ class SlskdTests(unittest.TestCase):
             ])
 
 
+class NutWebGuiTests(unittest.TestCase):
+    def run_callback(self, script, **fields):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        values = {
+            "nutwebgui_upsd_address": "127.0.0.1",
+            "nutwebgui_upsd_port": "3493",
+            "nutwebgui_admin_user": "admin",
+            "nutwebgui_admin_password": "s3cret-pass",
+            "nutwebgui_admin_password_confirm": "s3cret-pass",
+            **fields,
+        }
+        env = {**os.environ, "TRIM_PKGETC": str(root / "etc"), **values}
+        result = subprocess.run(
+            ["/bin/sh", fpk.ROOT / f"apps/nut-webgui/cmd/{script}"],
+            env=env, capture_output=True, text=True,
+        )
+        return root, result
+
+    def test_install_callback_validates_and_saves_credentials_and_users(self):
+        for fields, message in (
+            ({"nutwebgui_upsd_address": "127.0.0.1 "}, "NUT 服务器地址"),
+            ({"nutwebgui_upsd_port": "70000"}, "1 到 65535"),
+            ({"nutwebgui_upsd_user": "monuser"}, "同时填写 NUT 密码"),
+            ({"nutwebgui_upsd_password": "secret"}, "同时填写 NUT 用户名"),
+            ({"nutwebgui_admin_user": "bad user"}, "管理员用户名"),
+            ({"nutwebgui_admin_password": "short", "nutwebgui_admin_password_confirm": "short"}, "至少需要 8 个字符"),
+            ({"nutwebgui_admin_password": "s3cret-pass", "nutwebgui_admin_password_confirm": "other-pass"}, "不一致"),
+            ({"nutwebgui_admin_password": 's3cret"pass', "nutwebgui_admin_password_confirm": 's3cret"pass'}, "双引号"),
+        ):
+            with self.subTest(fields=fields):
+                root, result = self.run_callback("install_callback", **fields)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+                self.assertFalse((root / "etc/credentials").exists())
+
+        root, result = self.run_callback("install_callback")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        credentials = root / "etc/credentials"
+        users = root / "etc/users.toml"
+        self.assertEqual(credentials.read_text().splitlines(), ["127.0.0.1", "3493", "", ""])
+        self.assertEqual(users.read_text(), '["admin"]\npassword = "s3cret-pass"\n')
+        self.assertEqual(credentials.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(users.stat().st_mode & 0o777, 0o600)
+
+    def test_config_callback_preserves_nut_control_permissions(self):
+        root, result = self.run_callback(
+            "config_callback", nutwebgui_upsd_user="monuser", nutwebgui_upsd_password="secret",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            (root / "etc/credentials").read_text().splitlines(),
+            ["127.0.0.1", "3493", "monuser", "secret"],
+        )
+        self.assertEqual(
+            (root / "etc/users.toml").read_text(),
+            '["admin"]\npassword = "s3cret-pass"\npermissions = ["setvar", "instcmd", "fsd"]\n',
+        )
+
+    def test_resolve_and_package_static_musl_binaries(self):
+        plan = fpk.resolve("nut-webgui", release_for("nut-webgui", "v0.11.0"))
+        self.assertEqual((plan["version"], plan["release_tag"]), ("0.11.0", "nut-webgui-v0.11.0"))
+        self.assertEqual(plan["assets"]["x86"]["name"], "nut_webgui_0.11.0_x86-64-musl.tar.gz")
+        self.assertEqual(plan["assets"]["arm"]["name"], "nut_webgui_0.11.0_aarch64-musl.tar.gz")
+
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            upstream = directory / plan["assets"]["x86"]["name"]
+            elf = b"\x7fELF\x02\x01" + bytes(12) + (62).to_bytes(2, "little")
+            with tarfile.open(upstream, "w:gz") as archive:
+                root = tarfile.TarInfo("nut_webgui_0.11.0_x86-64-musl/")
+                root.type = tarfile.DIRTYPE
+                root.mode = 0o755
+                archive.addfile(root)
+                for name, data in (
+                    ("nut_webgui_0.11.0_x86-64-musl/nut_webgui", elf),
+                    ("nut_webgui_0.11.0_x86-64-musl/LICENSE", b"Apache-2.0\n"),
+                    ("nut_webgui_0.11.0_x86-64-musl/service/openrc/nut_webgui", b"#!/bin/sh\n"),
+                ):
+                    member = tarfile.TarInfo(name)
+                    member.size = len(data)
+                    member.mode = 0o755
+                    archive.addfile(member, io.BytesIO(data))
+
+            output = directory / "package"
+            fpk.create_package(plan, "x86", output, upstream)
+            self.assertEqual((output / "app/payload/nut_webgui").read_bytes(), elf)
+            self.assertTrue((output / "app/payload/LICENSE").is_file())
+            manifest = (output / "manifest").read_text()
+            self.assertIn("appname=nut-webgui\n", manifest)
+            self.assertIn("service_port=9000\n", manifest)
+            self.assertIn("checkport=true\n", manifest)
+            package = directory / "nut-webgui.fpk"
+            fpk.build_community_package(output, package)
+            fpk.verify_package(package, plan, "x86")
+            with tarfile.open(package, "r:gz") as archive:
+                self.assertEqual(
+                    json.load(archive.extractfile("wizard/install")),
+                    json.load(archive.extractfile("wizard/config")),
+                )
+
+    def test_service_uses_ipv4_auth_and_persistent_key(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            target = root / "target"
+            (target / "payload").mkdir(parents=True)
+            (target / "payload/nut_webgui").touch(mode=0o755)
+            data, etc, tmp = root / "data", root / "etc", root / "tmp"
+            for directory in (data, etc, tmp):
+                directory.mkdir()
+            (etc / "credentials").write_text("127.0.0.1\n3493\nmonuser\nsecret\n")
+            (etc / "users.toml").write_text('["admin"]\npassword = "s3cret-pass"\n')
+            shutil.copyfile(fpk.ROOT / "apps/nut-webgui/service.sh", target / "service.sh")
+            harness = root / "start.sh"
+            harness.write_text(
+                '#!/bin/sh\n'
+                'set -eu\n'
+                'payload="$TRIM_APPDEST/payload"\n'
+                'binary="$payload/nut_webgui"\n'
+                '. "$TRIM_APPDEST/service.sh"\n'
+                'fail() { printf "%s\\n" "$1" >&2; exit 1; }\n'
+                'launch() {\n'
+                '    printf "%s\\n" "$NUTWG__UPSD__ADDRESS" "$NUTWG__UPSD__PORT" \\\n'
+                '        "${NUTWG__UPSD__USERNAME:-}" "${NUTWG__UPSD__PASSWORD:-}" "$@" > "$TRIM_PKGTMP/launch"\n'
+                '}\n'
+                'start_service\n'
+            )
+            env = {
+                **os.environ,
+                "TRIM_APPDEST": str(target),
+                "TRIM_PKGVAR": str(data),
+                "TRIM_PKGETC": str(etc),
+                "TRIM_PKGTMP": str(tmp),
+                "TRIM_SERVICE_PORT": "9000",
+            }
+            result = subprocess.run(["/bin/sh", harness], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            key_file = data / "server.key"
+            self.assertTrue(key_file.is_file())
+            self.assertEqual(key_file.stat().st_mode & 0o777, 0o600)
+            self.assertRegex(key_file.read_text(), r"^[0-9a-f]{64}$")
+            self.assertEqual((tmp / "launch").read_text().splitlines(), [
+                "127.0.0.1", "3493", "monuser", "secret",
+                "--listen", "0.0.0.0", "--port", "9000",
+                "--with-auth", str(etc / "users.toml"),
+                "--allow-env",
+                "--server-key-file", str(key_file),
+            ])
+
+            key = key_file.read_text()
+            (etc / "credentials").write_text("127.0.0.1\n3493\n\n\n")
+            result = subprocess.run(["/bin/sh", harness], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(key_file.read_text(), key)
+            self.assertEqual((tmp / "launch").read_text().splitlines()[:4], ["127.0.0.1", "3493", "", ""])
+
+
 class UninstallTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
