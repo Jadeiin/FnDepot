@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=https://www.schemastore.org/prek.json
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: check-json
+      - id: check-yaml
+      - id: check-toml
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+
+  - repo: local
+    hooks:
+      - id: forbid-signing-files
+        name: forbid signing keys and certificates
+        entry: 禁止提交私钥、证书或 CSR 文件
+        language: fail
+        files: \.(key|crt|csr|pem|p12|pfx)$
+
+      - id: check-wizard-json
+        name: check fnOS wizard JSON
+        entry: mise exec -- python3 -c "import json, sys; [json.loads(open(p, encoding='utf-8').read()) for p in sys.argv[1:]]"
+        language: system
+        files: ^(apps/[^/]+|packaging)/wizard/
+
+      - id: shellcheck-callbacks
+        name: shellcheck callbacks
+        entry: mise exec -- shellcheck
+        language: system
+        files: ^(packaging/uninstall_callback|apps/[^/]+/cmd/)
+
+      - id: shellcheck-main
+        name: shellcheck packaging/main
+        entry: mise exec -- shellcheck -e SC1091,SC2034,SC2154,SC2329
+        language: system
+        files: ^packaging/main$
+
+      - id: shellcheck-services
+        name: shellcheck service scripts
+        entry: mise exec -- shellcheck -s sh -e SC2034,SC2154
+        language: system
+        files: ^apps/[^/]+/service\.sh$
+
+      - id: actionlint
+        name: actionlint workflows
+        entry: mise exec -- actionlint
+        language: system
+        files: ^\.github/workflows/.*\.ya?ml$
+
+      - id: unittest
+        name: python unit tests
+        entry: mise exec -- python3 -m unittest discover -s tests
+        language: system
+        pass_filenames: false
+        files: ^(apps/|packaging/|scripts/|tests/)
