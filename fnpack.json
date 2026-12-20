@@ -138,6 +138,48 @@
       },
       "readme_url": "apps/kavita/README.md"
     },
+    "nut-webgui": {
+      "display_name": "NUT Web GUI",
+      "desc": "轻量级 Network UPS Tools（NUT）Web 监控界面，查看 UPS 状态与指标，可按权限执行受控命令。原生运行，无需 Docker。",
+      "platform": [
+        "x86",
+        "arm"
+      ],
+      "categories": [
+        "系统工具"
+      ],
+      "labels": [
+        "devtools"
+      ],
+      "icon_url": "apps/nut-webgui/icon-256.png",
+      "maintainer": "SuperioOne",
+      "maintainer_url": "https://github.com/SuperioOne/nut_webgui",
+      "distributor": "Jadeiin",
+      "distributor_url": "https://github.com/Jadeiin/FnDepot",
+      "run_as": "package",
+      "install_type": "",
+      "is_docker": false,
+      "service_port": "9000",
+      "releases": {
+        "0.11.0": {
+          "updated_at": "2026-12-20T15:35:52Z",
+          "changelog": "Upstream v0.11.0",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/nut-webgui-v0.11.0/nut-webgui_0.11.0_x86.fpk",
+              "sha256": "03e933254483167ea9f3eb6389fbadd107723f37bbcf8f41dde3ccbe24d4fe2b",
+              "size": 2699261
+            },
+            "arm": {
+              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/nut-webgui-v0.11.0/nut-webgui_0.11.0_arm.fpk",
+              "sha256": "525849ede532f4c05d05ee3d8b6fbd2e4e0c175099672d99977bffe8f39f0c9d",
+              "size": 2610325
+            }
+          }
+        }
+      },
+      "readme_url": "apps/nut-webgui/README.md"
+    },
     "pt-tools": {
       "display_name": "pt-tools",
       "desc": "PT 站点自动化：RSS 下载、刷流辅种、追剧入库、签到保号与数据统计。原生运行，无需 Docker。",
