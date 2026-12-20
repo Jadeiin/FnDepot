@@ -3,7 +3,7 @@
   "package_id": "pt-tools",
   "display_name": "pt-tools",
   "maintainer": "sunerpy",
-  "description": "PT 站点自动化：RSS 下载、刷流辅种、追剧入库、签到保号与数据统计。原生运行，无需 Docker。",
+  "description": "PT 站点自动化：RSS 下载、刷流辅种、追剧入库、签到保号与数据统计。",
   "categories": [
     "影音娱乐"
   ],

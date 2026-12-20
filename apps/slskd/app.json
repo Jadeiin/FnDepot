@@ -3,7 +3,7 @@
   "package_id": "slskd",
   "display_name": "slskd",
   "maintainer": "slskd",
-  "description": "带 Web 界面的 Soulseek 客户端，支持搜索、下载与共享文件。原生运行，无需 Docker。",
+  "description": "带 Web 界面的 Soulseek 客户端，支持搜索、下载与共享文件。",
   "categories": [
     "影音娱乐"
   ],

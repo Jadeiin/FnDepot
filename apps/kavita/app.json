@@ -4,7 +4,7 @@
   "package_user": "Kavita",
   "display_name": "Kavita",
   "maintainer": "Kavita",
-  "description": "漫画和电子书阅读服务器，支持 CBZ/CBR、EPUB、PDF 等格式，提供书库管理与多用户阅读。原生运行，无需 Docker。",
+  "description": "漫画和电子书阅读服务器，支持 CBZ/CBR、EPUB、PDF 等格式，提供书库管理与多用户阅读。",
   "categories": [
     "影音娱乐"
   ],

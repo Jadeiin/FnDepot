@@ -8,7 +8,7 @@
   "apps": {
     "beszel-agent": {
       "display_name": "Beszel Agent",
-      "desc": "连接 Beszel Hub 的 NAS 监控代理，原生运行，可上报 CPU、内存、磁盘、网络和 Docker 指标。",
+      "desc": "连接 Beszel Hub 的 NAS 监控代理，可上报 CPU、内存、磁盘、网络和 Docker 指标。",
       "platform": [
         "x86",
         "arm"
@@ -66,7 +66,7 @@
     },
     "Kavita": {
       "display_name": "Kavita",
-      "desc": "漫画和电子书阅读服务器，支持 CBZ/CBR、EPUB、PDF 等格式，提供书库管理与多用户阅读。原生运行，无需 Docker。",
+      "desc": "漫画和电子书阅读服务器，支持 CBZ/CBR、EPUB、PDF 等格式，提供书库管理与多用户阅读。",
       "platform": [
         "x86",
         "arm"
@@ -140,7 +140,7 @@
     },
     "nut-webgui": {
       "display_name": "NUT Web GUI",
-      "desc": "轻量级 Network UPS Tools（NUT）Web 监控界面，查看 UPS 状态与指标，可按权限执行受控命令。原生运行，无需 Docker。",
+      "desc": "轻量级 Network UPS Tools（NUT）Web 监控界面，查看 UPS 状态与指标，可按权限执行受控命令。",
       "platform": [
         "x86",
         "arm"
@@ -182,7 +182,7 @@
     },
     "pt-tools": {
       "display_name": "pt-tools",
-      "desc": "PT 站点自动化：RSS 下载、刷流辅种、追剧入库、签到保号与数据统计。原生运行，无需 Docker。",
+      "desc": "PT 站点自动化：RSS 下载、刷流辅种、追剧入库、签到保号与数据统计。",
       "platform": [
         "x86",
         "arm"
@@ -256,7 +256,7 @@
     },
     "slskd": {
       "display_name": "slskd",
-      "desc": "带 Web 界面的 Soulseek 客户端，支持搜索、下载与共享文件。原生运行，无需 Docker。",
+      "desc": "带 Web 界面的 Soulseek 客户端，支持搜索、下载与共享文件。",
       "platform": [
         "x86",
         "arm"
@@ -314,7 +314,7 @@
     },
     "stump": {
       "display_name": "Stump",
-      "desc": "支持 OPDS 的漫画和电子书阅读服务器，内置 Web 前端与 PDF 渲染。原生运行，无需 Docker。",
+      "desc": "支持 OPDS 的漫画和电子书阅读服务器，内置 Web 前端与 PDF 渲染。",
       "platform": [
         "x86",
         "arm"

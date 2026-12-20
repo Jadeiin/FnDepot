@@ -3,7 +3,7 @@
   "package_id": "nut-webgui",
   "display_name": "NUT Web GUI",
   "maintainer": "SuperioOne",
-  "description": "轻量级 Network UPS Tools（NUT）Web 监控界面，查看 UPS 状态与指标，可按权限执行受控命令。原生运行，无需 Docker。",
+  "description": "轻量级 Network UPS Tools（NUT）Web 监控界面，查看 UPS 状态与指标，可按权限执行受控命令。",
   "categories": [
     "系统工具"
   ],

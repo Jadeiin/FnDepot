@@ -3,7 +3,7 @@
   "package_id": "beszel-agent",
   "display_name": "Beszel Agent",
   "maintainer": "henrygd",
-  "description": "连接 Beszel Hub 的 NAS 监控代理，原生运行，可上报 CPU、内存、磁盘、网络和 Docker 指标。",
+  "description": "连接 Beszel Hub 的 NAS 监控代理，可上报 CPU、内存、磁盘、网络和 Docker 指标。",
   "executable": "beszel-agent",
   "revisions": {
     "0.21.2": 1
