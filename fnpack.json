@@ -219,6 +219,22 @@
       "is_docker": false,
       "service_port": "8080",
       "releases": {
+        "1.6.2": {
+          "updated_at": "2026-12-31T20:14:09Z",
+          "changelog": "Upstream v1.6.2",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/pt-tools-v1.6.2/pt-tools_1.6.2_x86.fpk",
+              "sha256": "76582f298344aedac3a452399cd8003d64676e2c3f23d3529654f26298000b2d",
+              "size": 23161723
+            },
+            "arm": {
+              "download_url": "https://github.com/Jadeiin/FnDepot/releases/download/pt-tools-v1.6.2/pt-tools_1.6.2_arm.fpk",
+              "sha256": "18ba490335c37a7fca343520eba8cde680eb510078b246bc4b073e6d1228f934",
+              "size": 19542154
+            }
+          }
+        },
         "1.6.1": {
           "updated_at": "2026-12-27T13:58:57Z",
           "changelog": "Upstream v1.6.1",
